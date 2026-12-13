@@ -22,14 +22,14 @@
 - npm scripts: `dev`, `start`, `lint`, `format`, `test`, `seed:init` (points at the not-yet-existing script path).
 
 ## Acceptance criteria
-- [ ] `GET /api/health` → `200 {success:true,data:{status:"ok",uptime:<n>}}`, includes `X-Request-Id` header.
-- [ ] Unknown route → `404 ROUTE_NOT_FOUND` in error envelope with `requestId`.
-- [ ] Malformed JSON body → `400 MALFORMED_JSON`; a validated dummy route test proves `VALIDATION_ERROR` with `details[]`.
-- [ ] Thrown `AppError` and an unexpected `Error` map to correct envelopes; production mode hides stack.
-- [ ] `config/env.js` exits with a clear message when a required var is missing/invalid; `.env.example` lists every D-24 var.
-- [ ] Helmet headers present; CORS limited to `CORS_ORIGIN`; global limiter returns `429 RATE_LIMIT_EXCEEDED` envelope (test with low limit via env override).
-- [ ] Lint fails when a file imports `modules/x/x.service.js` from outside module `x` (add a fixture test or documented manual proof).
-- [ ] `npm test` runs with in-memory Mongo; `npm run lint` clean.
+- [x] `GET /api/health` → `200 {success:true,data:{status:"ok",uptime:<n>}}`, includes `X-Request-Id` header.
+- [x] Unknown route → `404 ROUTE_NOT_FOUND` in error envelope with `requestId`.
+- [x] Malformed JSON body → `400 MALFORMED_JSON`; a validated dummy route test proves `VALIDATION_ERROR` with `details[]`.
+- [x] Thrown `AppError` and an unexpected `Error` map to correct envelopes; production mode hides stack.
+- [x] `config/env.js` exits with a clear message when a required var is missing/invalid; `.env.example` lists every D-24 var.
+- [x] Helmet headers present; CORS limited to `CORS_ORIGIN`; global limiter returns `429 RATE_LIMIT_EXCEEDED` envelope (test with low limit via env override).
+- [x] Lint fails when a file imports `modules/x/x.service.js` from outside module `x` (add a fixture test or documented manual proof).
+- [x] `npm test` runs with in-memory Mongo; `npm run lint` clean.
 
 ## Files touched
 All new under `backend/`. Root `README.md`, `.gitignore`.

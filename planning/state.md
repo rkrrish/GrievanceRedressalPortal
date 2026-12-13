@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-13 · by: planning session
+> **Last updated:** 2026-12-14 · by: be00-agent
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** none — `BE-00` is IN_PROGRESS by another session; next unblocked work is `BE-01` after BE-00 is DONE. `FE-00` is DONE; `FE-01` still waits on `BE-03`.
+**Startable now:** `BE-01` (BE-00 is DONE). `FE-00` is DONE; `FE-01` still waits on `BE-03`.
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-03** → `BE-04`, `BE-05`, `FE-01` in parallel
@@ -47,7 +47,7 @@ Parallelism guide (after the listed tickets are DONE):
 ## 3. Ticket Ledger
 | ID | Title | Blocked by | Status | Owner / Session | Started | Finished | Notes |
 |---|---|---|---|---|---|---|---|
-| BE-00 | Backend scaffolding & walking skeleton | — | IN_PROGRESS | be00-agent | 2026-12-13 | | |
+| BE-00 | Backend scaffolding & walking skeleton | — | DONE | be00-agent | 2026-12-13 | 2026-12-14 | Walking skeleton green; 8 suites / 23 tests + lint |
 | BE-01 | Audit module & immutability plugin | BE-00 | TODO | | | | |
 | BE-02 | Identity & catalog data + idempotent seed | BE-01 | TODO | | | | |
 | BE-03 | Auth, session & profile | BE-02 | TODO | | | | |
@@ -76,7 +76,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | TODO | | | | |
 | FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | TODO | | | | |
 
-*Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. FE-00 added the first application code under `frontend/`; backend work is starting under `backend/`.*
+*Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. FE-00 added the first application code under `frontend/`; BE-00 added the backend scaffold under `backend/`.*
 
 ---
 
@@ -94,6 +94,25 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — all pass (11 test files, 43 tests; Vite build succeeds).
 - Surprises / things the next agent must know: footer colour conflicted inside spec 04 (logged §6); `npm test` emits harmless React Router v6 future-flag warnings; nav is data-only (`NAV_BY_ROLE`) so FE-01 only needs to supply real `user`/`navItems`/`onLogout`; auth plugs into `setTokenProvider` + `setUnauthorizedHandler` in `api/axiosClient.js`.
 
+### BE-00 — Backend scaffolding & walking skeleton — DONE 2026-12-14 — be00-agent
+- What was built: Express 4/CommonJS app pipeline (`requestId → helmet → cors → global limiter → JSON → routers → notFound → error`), Zod validation wrapper, `AppError` hierarchy, spec 03 §3.1 success/error envelopes, env/db/logging/pagination helpers, all BE-00 constants (roles, statuses + empty FSM placeholder, full error catalogue + D.4, audit actions D.5), the ESLint module-boundary rule, and a Jest/Supertest + in-memory Mongo harness.
+- Files/dirs created: `backend/{package.json,package-lock.json,.eslintrc.cjs,.prettierrc,.prettierignore,.env.example,jest.config.js}`, `backend/src/{app.js,server.js,config/{env,db}.js,constants/,middlewares/,shared/,routes/v1/index.js}`, `backend/tests/{setup-env.js,helpers/db.js,unit/,integration/}`; root `README.md`; updated root `.gitignore`.
+- Folder tree:
+  ```text
+  backend/src/
+    app.js  server.js
+    config/{env.js, db.js}
+    constants/{roles.js, ticketStatus.js, errorCodes.js, auditActions.js}
+    middlewares/{requestId,validate,notFound,error,rateLimit}.js
+    shared/{AppError,asyncHandler,response,pagination,logger}.js
+    routes/v1/index.js
+  backend/tests/{setup-env.js, helpers/db.js, unit/, integration/}
+  ```
+- Scripts available: `dev` (`node --watch src/server.js`), `start`, `lint`, `format`, `test` (`jest --runInBand`), `seed:init` (points at BE-02's future script).
+- Test-helper API (`tests/helpers/db.js`): `startTestDb()`, `stopTestDb()`, `clearTestDb()`, `getTestDbUri()`; prefers system `/usr/bin/mongod`, otherwise downloads via mongodb-memory-server.
+- Commands to verify: `cd backend && npm run lint && npm test` — 8 suites / 23 tests green. Manual boot also verified: `NODE_ENV=test PORT=5055 MONGO_URI=… JWT_SECRET=… node src/server.js` → `/api/health` 200 and unknown route 404 envelope.
+- Surprises / next agent: `createApp({ extraRouter })` exists for tests only (test routes mount at `/api/v1/__test__`); `parsePagination` throws `ValidationError` on bad input; CORS accepts a comma-separated `CORS_ORIGIN`; optional `RATE_LIMIT_MAX`/`RATE_LIMIT_WINDOW_MS` overrides are recorded in §6 row 2.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -108,7 +127,18 @@ Parallelism guide (after the listed tickets are DONE):
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
 | reporting | *(planned)* `router` | BE-13 | — |
 ### Shared helpers / test helpers
-*(fill in: `AppError`, `asyncHandler`, `ok()`, `validate()`, `loginAs(role)`, `createTicketAs()` …)*
+*Added by BE-00 — all under `backend/src/` unless noted.*
+
+**Errors (`shared/AppError.js`)** — `AppError(httpStatus, code, message?, details?)` or shorthand `AppError(code)`; subclasses `ValidationError(message?, details?)`, `UnauthorizedError(code?, message?)`, `ForbiddenError(code?, message?)`, `NotFoundError(message?, code?)`, `ImmutableRecordError(message?)`, `RateLimitError(message?)`; exposed fields `httpStatus`/`status`, `code`, `details`, `isOperational`.
+
+**HTTP (`shared/`)** — `asyncHandler(fn)`; `ok(res, data, meta?, status=200)`, `paginated(res, items, {page,limit,total})`, `paginationMeta({page,limit,total})`, `noContent(res)`; `parsePagination(query)` → `{page,limit,skip}` (throws `400 VALIDATION_ERROR`); `logger.{debug,info,warn,error}(message, meta?)`.
+
+**Middleware (`middlewares/`)** — `requestId` (sets `req.id`, `res.locals.requestId`, `X-Request-Id`); `validate({body?,query?,params?})` → `400 VALIDATION_ERROR` with `details:[{field,message}]`; `notFound` → `404 ROUTE_NOT_FOUND`; `error` maps AppError/Zod/Multer/Mongoose/Cast/11000/unknown and always includes `requestId`; `rateLimit.buildLimiter({windowMs,max})` plus `globalLimiter` (429 `RATE_LIMIT_EXCEEDED`).
+
+**Config / constants** — `config/env.js` exports the validated frozen env incl. `CORS_ORIGINS`; `config/db.js` exports `connectDb(uri?, options?)`, `disconnectDb()`, `connectionState()`; constants `ROLES/ROLE_VALUES/COMMITTEE_ROLES/COMPLAINANT_ROLES`, `TICKET_STATUSES/TICKET_STATUS_VALUES/TICKET_TRANSITIONS (empty placeholder)/TICKET_PRIORITIES`, `ERROR_CODES/getErrorDefinition`, `AUDIT_ACTIONS/AUDIT_ACTION_VALUES`.
+
+**Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
+
 ### Frontend shared surfaces
 *Added by FE-00 — all under `frontend/src/`. Props in `{…}`; `?` = optional.*
 
@@ -148,6 +178,7 @@ Parallelism guide (after the listed tickets are DONE):
 | # | Date | Raised by | Question / conflict | Safest reading adopted | Resolved? |
 |---|---|---|---|---|---|
 | 1 | 2026-12-13 | deepseek-v4.1-flash (FE-00) | Spec 04 §4.1.1 names `--color-navy-dark` (#0F234A) as the footer background, but §4.3.2 and the FE-00 acceptance criteria use #0B1933 for the footer. | Tokenised the wireframe value as `--color-footer-bg: #0B1933` and used it for the footer; `--color-navy-dark` (#0F234A) remains the nav bar. | No |
+| 2 | 2026-12-14 | be00-agent (BE-00) | D-24 calls its env list "full", but BE-00 AC-6 requires testing the global limiter with a low limit "via env override"; no rate-limit variables are listed. | Added optional `RATE_LIMIT_MAX` (default 300) and `RATE_LIMIT_WINDOW_MS` (default 900000) to `config/env.js`; `.env.example` lists them commented. D-16 values remain the defaults, so no behaviour changes for normal runs. | No (non-blocking) |
 
 ---
 
@@ -159,6 +190,7 @@ Parallelism guide (after the listed tickets are DONE):
 ## 8. Known Issues & Handoff Notes
 ### Known issues
 - FE-00: Vitest prints React Router v6 `v7_startTransition` / `v7_relativeSplatPath` future-flag warnings to stderr. Harmless; suites pass. Opt in only when upgrading to router v7.
+- BE-00: when `mongodb-memory-server` falls back to a system `mongod` whose version differs from its default (e.g. 8.0.40 vs 7.0.24) it prints a non-fatal “Possible version conflict / Using SystemBinary” warning. Tests pass; set `MONGOMS_SYSTEM_BINARY`/`MONGOMS_VERSION` to silence it.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -169,6 +201,7 @@ Parallelism guide (after the listed tickets are DONE):
 |---|---|---|---|
 | 2026-12-13 | planning | — | Specs reviewed; ADD, PLAN, 28-ticket set, state.md created |
 | 2026-12-13 | deepseek-v4.1-flash | FE-00 | Frontend scaffold + design system delivered; lint/test/build green; FE-00 DONE. Ready queue now BE-00. |
+| 2026-12-14 | be00-agent | BE-00 | Backend walking skeleton delivered; lint + 8 suites / 23 tests green; manual boot/health/404 verified. Ready queue now BE-01. |
 
 ---
 

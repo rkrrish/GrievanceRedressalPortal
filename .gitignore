@@ -1,7 +1,9 @@
 node_modules/
 dist/
 .env
+.env.local
 uploads/
+uploads-test/
 coverage/
 *.log
 .DS_store
