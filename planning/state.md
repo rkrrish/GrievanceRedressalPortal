@@ -1,0 +1,147 @@
+# state.md — Project Ledger (READ THIS FIRST)
+
+> **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
+> **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
+> **Last updated:** 2026-12-13 · by: planning session
+
+---
+
+## 0. Start-of-session protocol (do these in order)
+1. Read **this file fully** (it is short on purpose).
+2. Read `tickets/README.md` (universal rules + Definition of Done).
+3. Pick a ticket from **§2 Ready Queue** (or the one assigned to you). A ticket is startable **only if every blocker is `DONE`** in §3.
+4. Open the ticket file `tickets/<ID>-*.md` and read **every document it lists under "Read before starting"**. Frontend tickets must read the **Design Reference Guide** (`docs/specs/04-…`).
+5. **Claim it:** edit §3 — set status `IN_PROGRESS`, `Owner/Session` label, date. Commit message prefix: `[<ID>]`.
+6. Implement + test. If you hit a spec conflict or a missing decision → add a row to **§6 Open Questions**, follow the safest reading, continue.
+7. **Finish:** tick acceptance criteria in the ticket, run `npm run lint && npm test`, set status `DONE`, fill **§4 Completion Notes**, update **§5 Interface Registry**, **§7 Deviations**, **§8 Known Issues** as needed, refresh §2 Ready Queue, append **§9 Session Log**.
+8. If you stop midway: status stays `IN_PROGRESS`, write exact resume instructions in **§8 Handoff Notes**.
+
+**Status values:** `TODO` · `IN_PROGRESS` · `BLOCKED` · `DONE`. Never delete rows; never mark `DONE` with failing tests.
+
+---
+
+## 1. Authoritative documents
+| Alias | File | Role |
+|---|---|---|
+| **ADD** | `docs/00-review-and-decisions.md` | **Binding decisions D-01…D-27, DTO/API contract (Part D), error codes. Wins over all specs.** |
+| 00 | `docs/specs/00-master-guide.md` | Guardrails, build order, sign-off checklist (§4) |
+| 01 | `docs/specs/01-product-and-architecture.md` | Scope, roles, permissions, auth, storage, env |
+| 02 | `docs/specs/02-database-schema.md` | Mongoose schemas, immutability |
+| 03 | `docs/specs/03-api-workflows-and-validation.md` | Endpoints, FSM matrix, validation, error catalog |
+| 04 | `docs/specs/04-frontend-design-and-wireframes.md` | **Design Reference Guide** (mandatory for every FE ticket) |
+| 05 | `docs/specs/05-bootstrap-seed-guide.md` | Seed spec (with ADD corrections D-03/D-04/D-05) |
+| PLAN | `IMPLEMENTATION_PLAN.md` | Architecture, module map, dependency graph, waves |
+
+---
+
+## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
+**Startable now:** `BE-00`, `FE-00`  (can run in parallel by two sessions)
+
+Parallelism guide (after the listed tickets are DONE):
+- after **BE-03** → `BE-04`, `BE-05`, `FE-01` in parallel
+- after **BE-06** → `FE-02`; after **BE-07** → `FE-03`; after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
+- after **FE-04** → `FE-05`, `FE-06`, `FE-07` in parallel (each only edits its own slot component + a one-line slot wiring in `GrievanceDetailPage.jsx` — resolve trivial merge conflicts there by keeping both lines)
+
+---
+
+## 3. Ticket Ledger
+| ID | Title | Blocked by | Status | Owner / Session | Started | Finished | Notes |
+|---|---|---|---|---|---|---|---|
+| BE-00 | Backend scaffolding & walking skeleton | — | TODO | | | | |
+| BE-01 | Audit module & immutability plugin | BE-00 | TODO | | | | |
+| BE-02 | Identity & catalog data + idempotent seed | BE-01 | TODO | | | | |
+| BE-03 | Auth, session & profile | BE-02 | TODO | | | | |
+| BE-04 | Admin user management | BE-03 | TODO | | | | |
+| BE-05 | Catalog API & committee members | BE-03 | TODO | | | | |
+| BE-06 | Grievance submission & complainant views | BE-03, BE-05 | TODO | | | | |
+| BE-07 | Committee/admin visibility & identity masking | BE-06 | TODO | | | | |
+| BE-08 | Workflow engine: FSM, history, auto-close | BE-07 | TODO | | | | |
+| BE-09 | Assignment & priority | BE-08 | TODO | | | | |
+| BE-10 | Feedback | BE-08 | TODO | | | | |
+| BE-11 | Messages & internal-note isolation | BE-08 | TODO | | | | |
+| BE-12 | Attachments (upload / download) | BE-08 | TODO | | | | |
+| BE-13 | Admin audit-log query/export & stats | BE-04, BE-06 | TODO | | | | |
+| BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
+| FE-00 | Frontend scaffolding & design system | — | TODO | | | | |
+| FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | TODO | | | | |
+| FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
+| FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
+| FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
+| FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
+| FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | TODO | | | | |
+| FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | TODO | | | | |
+| FE-08 | Attachments UI | FE-02, FE-04, BE-12 | TODO | | | | |
+| FE-09 | Admin workspace shell + users | FE-01, BE-04 | TODO | | | | |
+| FE-10 | Admin categories panel | FE-09, BE-05 | TODO | | | | |
+| FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | TODO | | | | |
+| FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | TODO | | | | |
+
+*Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. No application code exists yet.*
+
+---
+
+## 4. Completion Notes  *(one block per finished ticket — newest last)*
+<!-- Template:
+### <ID> — <title> — DONE <date> — <session>
+- What was built (1–3 lines):
+- Files/dirs created:
+- Commands to verify:
+- Surprises / things the next agent must know:
+-->
+*(none yet)*
+
+---
+
+## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
+### Backend module interfaces (`modules/<m>/index.js`)
+| Module | Exports | Added by | Consumed by |
+|---|---|---|---|
+| audit | *(planned)* `record`, `query`, `streamForExport` | BE-01 | all, BE-13 |
+| users | *(planned)* `findById`, `findByEmail`, `createUser`, `updateSelf`, `bumpTokenVersion`, `setPassword`, `listCommitteeMembers`, `findPublicProfiles`, `countsForStats` | BE-02…BE-13 | auth, tickets, reporting |
+| catalog | *(planned)* `router`, `resolveCategoryForTicket`, `getCommitteeRefs` | BE-02/05 | tickets |
+| auth | *(planned)* `router`, `authenticate`, `requireRole` | BE-03 | all routes |
+| tickets | *(planned)* `router`, `autoCloseExpired`, `loadTicketForUser`, `transition`, `getPolicy`, `countsForStats` | BE-06…BE-13 | conversations, reporting |
+| conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
+| reporting | *(planned)* `router` | BE-13 | — |
+### Shared helpers / test helpers
+*(fill in: `AppError`, `asyncHandler`, `ok()`, `validate()`, `loginAs(role)`, `createTicketAs()` …)*
+### Frontend shared surfaces
+*(fill in: UI primitives & props (FE-00), `axiosClient` hooks, `useTicket`, slot components in `GrievanceDetailPage` …)*
+
+---
+
+## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
+| # | Date | Raised by | Question / conflict | Safest reading adopted | Resolved? |
+|---|---|---|---|---|---|
+| — | — | — | *(none)* | — | — |
+
+---
+
+## 7. Deviations from ADD / specs  *(must be justified, with the human approval reference)*
+*(none)*
+
+---
+
+## 8. Known Issues & Handoff Notes
+### Known issues
+*(none)*
+### Handoff notes (for IN_PROGRESS tickets)
+*(none)*
+
+---
+
+## 9. Session Log  *(append only; one line per session)*
+| Date | Session | Tickets touched | Outcome |
+|---|---|---|---|
+| 2026-12-13 | planning | — | Specs reviewed; ADD, PLAN, 28-ticket set, state.md created |
+
+---
+
+## 10. Non-negotiable guardrails (quick card)
+- **No** OAuth/SSO/OTP/email/SMS/demo data. **No** `fullName`, `canSubmitTickets`, old committee codes (`ACAD_EXAM`, …).
+- Complainant masking for `COMMITTEE_STUDENT` (D-19). Internal notes never reach complainants (query-level filter).
+- `TicketMessages`, `TicketStatusHistory`, `TicketAssignments`, `AuditLogs` are append-only (D-08).
+- ADMIN never reads ticket content (D-12). Audit logs never store free text / password hashes (D-18).
+- Backend: import other modules only via their `index.js`. Frontend: axios only in `api/axiosClient.js`; UI rules come from the server `actions` block.
+- Frontend: Design Reference Guide first, tokens only, ≤4 nav links, ≤4 KPI cards, ≤6 table columns, 44px primary buttons.
+- One ticket = backend **or** frontend, never both.
