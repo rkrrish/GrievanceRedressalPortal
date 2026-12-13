@@ -1,0 +1,26 @@
+.card {
+  position: relative;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-top: var(--accent-bar-height) solid var(--color-royal-accent);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+.default {
+  border-top-color: var(--color-royal-accent);
+}
+
+.urgent {
+  border-top-color: var(--color-crimson-accent);
+}
+
+.title {
+  margin-bottom: var(--space-3);
+  color: var(--color-card-title);
+  font-family: var(--font-serif);
+  font-size: var(--text-card-title-size);
+  font-weight: var(--text-card-title-weight);
+  line-height: var(--text-card-title-line-height);
+}

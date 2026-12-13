@@ -1,0 +1,32 @@
+.status {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  font-weight: var(--text-button-weight);
+  line-height: var(--text-body-line-height);
+  color: var(--color-navy-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.status[data-status='OPEN'],
+.status[data-status='UNDER_REVIEW'],
+.status[data-status='ASSIGNED'],
+.status[data-status='REOPENED'] {
+  color: var(--color-royal-accent);
+}
+
+.status[data-status='IN_PROGRESS'] {
+  color: var(--color-navy-active);
+}
+
+.status[data-status='WAITING_FOR_INFORMATION'] {
+  color: var(--color-danger-text);
+}
+
+.status[data-status='RESOLVED'] {
+  color: var(--color-success-text);
+}
+
+.status[data-status='CLOSED'] {
+  color: var(--color-text-muted);
+}

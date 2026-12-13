@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-00`, `FE-00`  (can run in parallel by two sessions)
+**Startable now:** none — `BE-00` is IN_PROGRESS by another session; next unblocked work is `BE-01` after BE-00 is DONE. `FE-00` is DONE; `FE-01` still waits on `BE-03`.
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-03** → `BE-04`, `BE-05`, `FE-01` in parallel
@@ -47,7 +47,7 @@ Parallelism guide (after the listed tickets are DONE):
 ## 3. Ticket Ledger
 | ID | Title | Blocked by | Status | Owner / Session | Started | Finished | Notes |
 |---|---|---|---|---|---|---|---|
-| BE-00 | Backend scaffolding & walking skeleton | — | TODO | | | | |
+| BE-00 | Backend scaffolding & walking skeleton | — | IN_PROGRESS | be00-agent | 2026-12-13 | | |
 | BE-01 | Audit module & immutability plugin | BE-00 | TODO | | | | |
 | BE-02 | Identity & catalog data + idempotent seed | BE-01 | TODO | | | | |
 | BE-03 | Auth, session & profile | BE-02 | TODO | | | | |
@@ -62,7 +62,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-12 | Attachments (upload / download) | BE-08 | TODO | | | | |
 | BE-13 | Admin audit-log query/export & stats | BE-04, BE-06 | TODO | | | | |
 | BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
-| FE-00 | Frontend scaffolding & design system | — | TODO | | | | |
+| FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | TODO | | | | |
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
 | FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
@@ -76,7 +76,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | TODO | | | | |
 | FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | TODO | | | | |
 
-*Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. No application code exists yet.*
+*Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. FE-00 added the first application code under `frontend/`; backend work is starting under `backend/`.*
 
 ---
 
@@ -88,7 +88,11 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify:
 - Surprises / things the next agent must know:
 -->
-*(none yet)*
+### FE-00 — Frontend scaffolding & design system — DONE 2026-12-13 — deepseek-v4.1-flash
+- What was built: Vite + React JS app with the institutional shell (64px navy header, 44px role nav bar, 3-column dark footer, dotted canvas), complete design-token layer, 12 shared UI primitives, a dev-only `/__gallery` showcase, the tested axios client skeleton, role/nav constants and formatting utilities.
+- Files/dirs created: `frontend/` — `package.json`, `vite.config.js`, `index.html`, `.eslintrc.cjs`, `.prettierrc`, `.env.example`, `README.md`, and `src/{api,components/layout,components/ui,constants,pages/dev,styles,tests,utils}`.
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — all pass (11 test files, 43 tests; Vite build succeeds).
+- Surprises / things the next agent must know: footer colour conflicted inside spec 04 (logged §6); `npm test` emits harmless React Router v6 future-flag warnings; nav is data-only (`NAV_BY_ROLE`) so FE-01 only needs to supply real `user`/`navItems`/`onLogout`; auth plugs into `setTokenProvider` + `setUnauthorizedHandler` in `api/axiosClient.js`.
 
 ---
 
@@ -106,14 +110,44 @@ Parallelism guide (after the listed tickets are DONE):
 ### Shared helpers / test helpers
 *(fill in: `AppError`, `asyncHandler`, `ok()`, `validate()`, `loginAs(role)`, `createTicketAs()` …)*
 ### Frontend shared surfaces
-*(fill in: UI primitives & props (FE-00), `axiosClient` hooks, `useTicket`, slot components in `GrievanceDetailPage` …)*
+*Added by FE-00 — all under `frontend/src/`. Props in `{…}`; `?` = optional.*
+
+**Design tokens (`styles/tokens.css`)** — every colour/type size/measurement is a CSS variable. Hex values exist **only** in this file (guarded by `tests/designTokens.test.js`). `global.css` provides reset, serif headings / sans body, dotted canvas and `.destructive-spacing`.
+
+**UI primitives (`components/ui/`, props-only, no API calls)**
+| Primitive | Props |
+|---|---|
+| `AccentCard` | `{variant?: 'default'\|'urgent', title?, children, className?, ...rest}` |
+| `SegmentedSwitch` | `{options: [{value,label}], value, onChange, ariaLabel?, className?}` |
+| `CalloutBox` | `{title?, children, className?, ...rest}` |
+| `PaginationBar` | `{page, totalPages, onChange, className?}` |
+| `Button` | `{variant?: 'primary'\|'secondary'\|'danger'\|'success', type?, className?, disabled?, children, ...rest}`; add global `destructive-spacing` for 16px separation |
+| `FormField` | `{id, label, hint?, error?, required?, children, className?}` |
+| `StatusText` | `{status, className?}` |
+| `KpiCard` | `{label, value, tone?: 'default'\|'urgent'\|'success', className?}` |
+| `KpiCardRow` | `{items?: [{key,label,value,tone?}], children?, className?}`; dev warning when >4 |
+| `DataTable` | `{columns: [{key,header,render?,className?}], rows, rowKey?, emptyMessage?, caption?, className?}`; dev warning when >6 columns |
+| `InlineAlert` | `{variant?: 'info'\|'success'\|'error', title?, children, className?}` |
+| `Modal` | `{open, title, onClose?, children, footer?}` |
+| `Spinner` | `{label?, size?, className?}` |
+
+**Layout (`components/layout/`)**
+| Component | Props / contract |
+|---|---|
+| `InstitutionalHeader` | `{user?: {name, role?}, navItems?: [{key,label,to}], onLogout?}`; username links to `/profile`; renders no auth logic |
+| `InstitutionalFooter` | none (3-column static frame) |
+| `AppLayout` | `{user?, navItems?, onLogout?, children?}`; falls back to router `<Outlet/>` |
+
+**API (`api/axiosClient.js`)** — the only file importing `axios`. Exports `default axiosClient`, `API_BASE_URL` (from `VITE_API_BASE_URL`, default `/api/v1`), `setTokenProvider(fn)`, `setUnauthorizedHandler(fn)`, `unwrapData(response)`, `unwrapList(response)`, `getApiError(error)`.
+
+**Constants / utils** — `constants/roles.js` (`ROLES`, `ROLE_LABELS`, `COMMITTEE_ROLES`, `COMPLAINANT_ROLES`); `constants/statuses.js` (`TICKET_STATUSES`, `STATUS_LABELS`, `PRIORITIES`, `PRIORITY_LABELS`); `constants/nav.js` (`NAV_BY_ROLE`, `navItemsForRole(role)` — D-26 paths); `utils/formatDate.js` (`formatDate`, `formatDateOnly`, IST); `utils/roleHome.js` (`roleHome(role)`); `utils/classNames.js`.
 
 ---
 
 ## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
 | # | Date | Raised by | Question / conflict | Safest reading adopted | Resolved? |
 |---|---|---|---|---|---|
-| — | — | — | *(none)* | — | — |
+| 1 | 2026-12-13 | deepseek-v4.1-flash (FE-00) | Spec 04 §4.1.1 names `--color-navy-dark` (#0F234A) as the footer background, but §4.3.2 and the FE-00 acceptance criteria use #0B1933 for the footer. | Tokenised the wireframe value as `--color-footer-bg: #0B1933` and used it for the footer; `--color-navy-dark` (#0F234A) remains the nav bar. | No |
 
 ---
 
@@ -124,7 +158,7 @@ Parallelism guide (after the listed tickets are DONE):
 
 ## 8. Known Issues & Handoff Notes
 ### Known issues
-*(none)*
+- FE-00: Vitest prints React Router v6 `v7_startTransition` / `v7_relativeSplatPath` future-flag warnings to stderr. Harmless; suites pass. Opt in only when upgrading to router v7.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -134,6 +168,7 @@ Parallelism guide (after the listed tickets are DONE):
 | Date | Session | Tickets touched | Outcome |
 |---|---|---|---|
 | 2026-12-13 | planning | — | Specs reviewed; ADD, PLAN, 28-ticket set, state.md created |
+| 2026-12-13 | deepseek-v4.1-flash | FE-00 | Frontend scaffold + design system delivered; lint/test/build green; FE-00 DONE. Ready queue now BE-00. |
 
 ---
 

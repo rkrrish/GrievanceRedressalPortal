@@ -1,0 +1,110 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-size);
+  font-weight: var(--text-body-weight);
+  line-height: var(--text-body-line-height);
+  color: var(--color-text-primary);
+  background-color: var(--color-canvas-bg);
+  background-image: radial-gradient(
+    var(--color-grid-dot) var(--dot-grid-dot-size),
+    transparent var(--dot-grid-dot-size)
+  );
+  background-size: var(--dot-grid-size) var(--dot-grid-size);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: var(--text-card-title-weight);
+  line-height: var(--text-card-title-line-height);
+  color: var(--color-card-title);
+}
+
+h1 {
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  line-height: var(--text-page-title-line-height);
+  color: var(--color-navy-primary);
+}
+
+h2 {
+  font-size: var(--text-card-title-size);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-royal-accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
+  font-size: var(--text-input-size);
+  font-weight: var(--text-input-weight);
+  line-height: var(--text-input-line-height);
+  color: var(--color-input-text);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.page-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  line-height: var(--text-page-title-line-height);
+  color: var(--color-navy-primary);
+}
+
+.page-subtitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-subtitle-weight);
+  line-height: var(--text-subtitle-line-height);
+  color: var(--color-text-muted);
+}
+
+/* Place this utility on a destructive button that follows a primary action. */
+.destructive-spacing {
+  margin-inline-start: var(--destructive-gap);
+}

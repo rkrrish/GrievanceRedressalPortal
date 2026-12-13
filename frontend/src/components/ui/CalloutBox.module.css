@@ -1,0 +1,21 @@
+.callout {
+  padding: var(--space-4);
+  border-left: var(--callout-border-width) solid var(--color-royal-accent);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background-color: var(--color-surface-callout);
+}
+
+.title {
+  margin-bottom: var(--space-1);
+  color: var(--color-card-title);
+  font-family: var(--font-serif);
+  font-size: var(--text-card-title-size);
+  font-weight: var(--text-card-title-weight);
+  line-height: var(--text-card-title-line-height);
+}
+
+.body {
+  color: var(--color-text-primary);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}

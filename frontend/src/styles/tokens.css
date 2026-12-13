@@ -1,0 +1,100 @@
+/*
+ * Design tokens — single source of truth for every colour, type size and
+ * layout measurement in the frontend (Design Reference Guide §4.1).
+ * No component may hard-code a hex value; import variables from here.
+ */
+:root {
+  /* ---- Colour palette (§4.1.1) ---- */
+  --color-navy-primary: #163269;
+  --color-navy-dark: #0f234a;
+  --color-navy-active: #1e438a;
+  --color-crimson-accent: #d92b2b;
+  --color-royal-accent: #2557d6;
+  --color-canvas-bg: #e8edf3;
+  --color-surface-card: #ffffff;
+  --color-surface-callout: #f4f6f9;
+  --color-text-primary: #1e293b;
+  --color-text-muted: #64748b;
+
+  /* ---- Supporting neutrals & semantic accents (derived) ---- */
+  --color-footer-bg: #0b1933;
+  --color-white: #ffffff;
+  --color-card-title: #0f172a;
+  --color-input-text: #0f172a;
+  --color-border: #e2e8f0;
+  --color-grid-dot: #cbd5e1;
+  --color-icon-badge-tint: #ebf2ff;
+  --color-focus-ring: #2557d6;
+  --color-success: #1b7f3b;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #86efac;
+  --color-success-text: #166534;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fca5a5;
+  --color-danger-text: #991b1b;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #93c5fd;
+  --color-info-text: #1e3a8a;
+  --color-overlay: rgba(15, 35, 74, 0.55);
+
+  /* ---- Typography (§4.1.2) ---- */
+  --font-serif: 'Merriweather', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-portal-title-size: 22px;
+  --text-portal-title-weight: 700;
+  --text-portal-title-line-height: 1.2;
+
+  --text-page-title-size: 32px;
+  --text-page-title-weight: 700;
+  --text-page-title-line-height: 1.25;
+
+  --text-card-title-size: 18px;
+  --text-card-title-weight: 700;
+  --text-card-title-line-height: 1.35;
+
+  --text-subtitle-size: 14px;
+  --text-subtitle-weight: 400;
+  --text-subtitle-line-height: 1.5;
+
+  --text-body-size: 14px;
+  --text-body-weight: 400;
+  --text-body-line-height: 1.6;
+
+  --text-button-size: 14px;
+  --text-button-weight: 600;
+  --text-button-line-height: 1;
+
+  --text-input-size: 15px;
+  --text-input-weight: 400;
+  --text-input-line-height: 1.5;
+
+  /* ---- Layout & chrome (§4.2, §4.3.2) ---- */
+  --header-height: 64px;
+  --nav-height: 44px;
+  --accent-bar-height: 4px;
+  --callout-border-width: 3px;
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-pill: 999px;
+  --shadow-card: 0 4px 16px rgba(15, 35, 74, 0.06);
+  --shadow-modal: 0 18px 45px rgba(15, 35, 74, 0.24);
+  --dot-grid-size: 20px;
+  --dot-grid-dot-size: 1px;
+  --button-min-height: 44px;
+  --button-min-width: 140px;
+  --input-height: 44px;
+  --destructive-gap: 16px;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --content-max-width: 1200px;
+}

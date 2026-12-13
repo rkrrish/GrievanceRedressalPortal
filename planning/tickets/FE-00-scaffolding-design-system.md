@@ -12,14 +12,14 @@
 **Out:** auth state, real pages.
 
 ## Acceptance criteria
-- [ ] All tokens from §4.1.1 exist as CSS variables; no raw hex outside `tokens.css` (lint/grep check in a test).
-- [ ] Header 64px navy `#163269` with serif title "Resolve-with-0" + subtitle "Grievance Redressal Portal"; nav bar 44px `#0F234A`; footer 3-column `#0B1933`; canvas `#E8EDF3` with 20px radial dot grid.
-- [ ] `AccentCard`: white, radius 10px, shadow per spec, 4px top bar (`variant`: `default` blue / `urgent` crimson). `CalloutBox`: `#F4F6F9`, 3px left `#2557D6`. `SegmentedSwitch`: crimson active pill.
-- [ ] `Button` primary min **44px × 140px**, variants primary/secondary/danger/success; destructive button spacing utility ≥16px.
-- [ ] `DataTable` enforces ≤6 columns (dev warning), `KpiCard` row component enforces ≤4 cards.
-- [ ] `StatusText` shows status as high-contrast text (no emoji/decorative pills).
-- [ ] Gallery renders every primitive; RTL smoke tests for each; `npm run lint && npm test && npm run build` pass.
-- [ ] Fonts: serif for headings, Inter for body/tables/buttons per §4.1.2 table.
+- [x] All tokens from §4.1.1 exist as CSS variables; no raw hex outside `tokens.css` (lint/grep check in a test).
+- [x] Header 64px navy `#163269` with serif title "Resolve-with-0" + subtitle "Grievance Redressal Portal"; nav bar 44px `#0F234A`; footer 3-column `#0B1933`; canvas `#E8EDF3` with 20px radial dot grid.
+- [x] `AccentCard`: white, radius 10px, shadow per spec, 4px top bar (`variant`: `default` blue / `urgent` crimson). `CalloutBox`: `#F4F6F9`, 3px left `#2557D6`. `SegmentedSwitch`: crimson active pill.
+- [x] `Button` primary min **44px × 140px**, variants primary/secondary/danger/success; destructive button spacing utility ≥16px.
+- [x] `DataTable` enforces ≤6 columns (dev warning), `KpiCard` row component enforces ≤4 cards.
+- [x] `StatusText` shows status as high-contrast text (no emoji/decorative pills).
+- [x] Gallery renders every primitive; RTL smoke tests for each; `npm run lint && npm test && npm run build` pass.
+- [x] Fonts: serif for headings, Inter for body/tables/buttons per §4.1.2 table.
 
 ## Files touched
 All new under `frontend/`.

@@ -1,0 +1,31 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-card);
+}
+
+.option {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--text-button-size);
+  font-weight: var(--text-button-weight);
+  line-height: var(--text-button-line-height);
+}
+
+.option:hover {
+  background-color: var(--color-surface-callout);
+}
+
+.active,
+.active:hover {
+  background-color: var(--color-crimson-accent);
+  color: var(--color-white);
+}
