@@ -41,8 +41,8 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@resolve-with-0.edu",
-  "password": "ChangeMe@1234"
+  "email": "admin@example.com",
+  "password": "Admin@123"
 }
 
 ### POST /auth/change-password (gate-exempt; returns a fresh token)
