@@ -1,0 +1,288 @@
+###############################################################################
+# Resolve-with-0 Grievance Redressal Portal — API examples
+#
+# One request per endpoint, in the order a fresh environment would use them.
+# Works with the VS Code "REST Client" extension or JetBrains' HTTP client.
+#
+# Before running:
+#   1. cp backend/.env.example backend/.env && edit it
+#   2. npm run seed:init && npm run dev
+#   3. Paste the accessToken returned by the login request into @token below
+#      (REST Client users can rely on the "# @name" response references).
+#
+# Every successful response uses { "success": true, "data": ..., "meta"?: ... }.
+# Every error uses { "success": false, "error": { "code", "message",
+# "details"?, "requestId" } }.
+###############################################################################
+
+@host = http://localhost:5000
+@baseUrl = {{host}}/api/v1
+@token = paste-access-token-here
+
+# Seeded ids (copy from GET /committees and GET /categories).
+@committeeId = 000000000000000000000000
+@categoryId = 000000000000000000000000
+@ticketId = 000000000000000000000000
+@userId = 000000000000000000000000
+@attachmentId = 000000000000000000000000
+
+###############################################################################
+# Health (public)
+###############################################################################
+
+GET {{host}}/api/health
+
+###############################################################################
+# Auth
+###############################################################################
+
+### POST /auth/login (public)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@resolve-with-0.edu",
+  "password": "ChangeMe@1234"
+}
+
+### POST /auth/change-password (gate-exempt; returns a fresh token)
+POST {{baseUrl}}/auth/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "ChangeMe@1234",
+  "newPassword": "Adm1nPassw0rd!2"
+}
+
+### POST /auth/logout (revokes every outstanding token)
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}
+
+### GET /auth/me
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token}}
+
+###############################################################################
+# Profile
+###############################################################################
+
+### PATCH /users/me
+PATCH {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "phone": "+91 90000 00000",
+  "department": "Examination Cell"
+}
+
+###############################################################################
+# Admin users (ADMIN only)
+###############################################################################
+
+### GET /admin/users (filters q, role, committeeId, isActive, page, limit)
+GET {{baseUrl}}/admin/users?q=aarav&role=STUDENT&page=1&limit=10
+Authorization: Bearer {{token}}
+
+### POST /admin/users (the created user must change the temporary password)
+POST {{baseUrl}}/admin/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Aarav Sharma",
+  "email": "aarav.sharma@example.edu",
+  "temporaryPassword": "TempPassw0rd!1",
+  "role": "STUDENT",
+  "designation": "Student",
+  "department": "Computer Science",
+  "institutionalId": "CS2026001",
+  "phone": "+91 90000 00001",
+  "committeeIds": []
+}
+
+### PATCH /admin/users/:userId (email is immutable; committee roles need committeeIds)
+PATCH {{baseUrl}}/admin/users/{{userId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "designation": "Senior Student Member",
+  "committeeIds": ["{{committeeId}}"]
+}
+
+### POST /admin/users/:userId/reset-password (204; user must change it at next login)
+POST {{baseUrl}}/admin/users/{{userId}}/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "temporaryPassword": "ResetPassw0rd!2"
+}
+
+###############################################################################
+# Admin audit logs & stats (ADMIN only)
+###############################################################################
+
+### GET /admin/audit-logs (action CSV, actorId, targetType, from, to, page, limit)
+GET {{baseUrl}}/admin/audit-logs?action=TICKET_CREATED,TICKET_STATUS_CHANGED&targetType=TICKET&from=2026-01-01T00:00:00.000Z&to=2026-12-31T23:59:59.999Z&page=1&limit=20
+Authorization: Bearer {{token}}
+
+### GET /admin/audit-logs/export (format=csv|json; same filters; 10k row cap)
+GET {{baseUrl}}/admin/audit-logs/export?format=csv&action=TICKET_CREATED
+Authorization: Bearer {{token}}
+
+### GET /admin/stats
+GET {{baseUrl}}/admin/stats
+Authorization: Bearer {{token}}
+
+###############################################################################
+# Catalog
+###############################################################################
+
+### GET /committees
+GET {{baseUrl}}/committees?page=1&limit=50
+Authorization: Bearer {{token}}
+
+### GET /committees/:committeeId/members (ADMIN or COMMITTEE_FACULTY of that committee)
+GET {{baseUrl}}/committees/{{committeeId}}/members
+Authorization: Bearer {{token}}
+
+### GET /categories (ADMIN may pass includeInactive=true)
+GET {{baseUrl}}/categories?page=1&limit=50&includeInactive=true
+Authorization: Bearer {{token}}
+
+### POST /categories (ADMIN)
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Hostel & Welfare",
+  "description": "Hostel facilities, mess and student welfare.",
+  "committeeId": "{{committeeId}}",
+  "defaultPriority": "MEDIUM"
+}
+
+### PATCH /categories/:categoryId (ADMIN; committeeId is not editable)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "defaultPriority": "HIGH",
+  "isActive": true
+}
+
+###############################################################################
+# Tickets
+###############################################################################
+
+### POST /tickets (STUDENT or FACULTY_STAFF; committee is derived from the category)
+POST {{baseUrl}}/tickets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "subject": "Academic exam re-evaluation request",
+  "description": "My internal exam marks were not uploaded correctly for paper 2. I request a re-evaluation and a corrected record.",
+  "categoryId": "{{categoryId}}",
+  "priority": "MEDIUM"
+}
+
+### GET /tickets (status CSV, priority CSV, categoryId, committeeId, scope, assignedToMe)
+GET {{baseUrl}}/tickets?status=OPEN,ASSIGNED&priority=HIGH,URGENT&scope=active&page=1&limit=20
+Authorization: Bearer {{token}}
+
+### GET /tickets/summary
+GET {{baseUrl}}/tickets/summary
+Authorization: Bearer {{token}}
+
+### GET /tickets/:ticketId
+GET {{baseUrl}}/tickets/{{ticketId}}
+Authorization: Bearer {{token}}
+
+### GET /tickets/:ticketId/history
+GET {{baseUrl}}/tickets/{{ticketId}}/history?page=1&limit=20
+Authorization: Bearer {{token}}
+
+### POST /tickets/:ticketId/assignments (COMMITTEE_FACULTY; assignee must be an active member of the ticket committee)
+POST {{baseUrl}}/tickets/{{ticketId}}/assignments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "assignedToId": "{{userId}}",
+  "note": "Please review the exam records before the committee meeting."
+}
+
+### PATCH /tickets/:ticketId/priority (COMMITTEE_FACULTY)
+PATCH {{baseUrl}}/tickets/{{ticketId}}/priority
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "priority": "HIGH"
+}
+
+### POST /tickets/:ticketId/transitions
+# reason is required for WAITING_FOR_INFORMATION / REOPENED;
+# resolutionSummary is required for RESOLVED.
+POST {{baseUrl}}/tickets/{{ticketId}}/transitions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "toStatus": "IN_PROGRESS"
+}
+
+### POST /tickets/:ticketId/feedback (owning complainant, RESOLVED/CLOSED, once per ticket)
+POST {{baseUrl}}/tickets/{{ticketId}}/feedback
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "comment": "The correction was fast and clearly communicated."
+}
+
+###############################################################################
+# Conversations & attachments
+###############################################################################
+
+### GET /tickets/:ticketId/messages
+GET {{baseUrl}}/tickets/{{ticketId}}/messages?page=1&limit=20
+Authorization: Bearer {{token}}
+
+### POST /tickets/:ticketId/messages
+# isInternal=true is committee-only (complainants get 403 INTERNAL_NOTE_FORBIDDEN).
+POST {{baseUrl}}/tickets/{{ticketId}}/messages
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "body": "We checked your answer script and the marks will be corrected.",
+  "isInternal": false
+}
+
+### POST /tickets/:ticketId/attachments (multipart, 1–3 files, PDF/JPEG/PNG, ≤5 MB each)
+# Create a sample file first: printf '%%PDF-1.4\nexample' > /tmp/evidence.pdf
+POST {{baseUrl}}/tickets/{{ticketId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----Boundary
+
+------Boundary
+Content-Disposition: form-data; name="isInternal"
+
+false
+------Boundary
+Content-Disposition: form-data; name="files"; filename="evidence.pdf"
+Content-Type: application/pdf
+
+< /tmp/evidence.pdf
+------Boundary--
+
+### GET /attachments/:attachmentId (authenticated stream with Content-Disposition: attachment)
+GET {{baseUrl}}/attachments/{{attachmentId}}
+Authorization: Bearer {{token}}

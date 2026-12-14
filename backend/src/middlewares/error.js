@@ -2,17 +2,15 @@
  * Central error serializer (spec 03 §3.1/§3.6, ADD D.4).
  *
  * Maps framework errors into the standard error envelope:
- *   { success:false, error:{ code, message, details?, requestId, stack? } }
- * `stack` is only present outside production and never for operational errors.
+ *   { success:false, error:{ code, message, details?, requestId } }
+ *
+ * BE-14 hardening: the response never carries a stack trace (or raw error
+ * text) in any environment. Unexpected errors are logged with their stack by
+ * `logger.error` below, which is where developers read them.
  */
 const { AppError } = require('../shared/AppError');
 const { ERROR_CODES } = require('../constants/errorCodes');
-const env = require('../config/env');
 const logger = require('../shared/logger');
-
-function isProduction() {
-  return (process.env.NODE_ENV || env.NODE_ENV) === 'production';
-}
 
 function zodDetails(error) {
   return error.issues.map((issue) => ({
@@ -168,10 +166,6 @@ function errorHandler(err, req, res, next) {
 
   if (normalized.details !== undefined && normalized.details !== null) {
     errorBody.details = normalized.details;
-  }
-
-  if (!normalized.operational && !isProduction() && err && err.stack) {
-    errorBody.stack = err.stack;
   }
 
   return res.status(normalized.status).json({ success: false, error: errorBody });
