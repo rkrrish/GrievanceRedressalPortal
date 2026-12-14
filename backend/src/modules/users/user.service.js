@@ -460,6 +460,43 @@ async function listCommitteeMembers(committeeId) {
   return members.map(toCommitteeMember);
 }
 
+/**
+ * Batch-load the public profile of users by id (BE-07).
+ *
+ * The tickets module renders complainant/actor blocks from this map instead of
+ * joining one user per ticket. Unknown ids are simply absent from the result;
+ * `passwordHash` is never selected.
+ *
+ * @param {Array<string|import('mongoose').Types.ObjectId>} ids
+ * @returns {Promise<Map<string, {id: string, name: string, designation: string,
+ *   role: string, email: string|null, phone: string|null,
+ *   department: string|null, institutionalId: string|null}>>}
+ */
+async function findPublicProfiles(ids = []) {
+  const unique = [...new Set((ids || []).filter(Boolean).map((id) => String(id)))];
+  if (unique.length === 0) return new Map();
+
+  const profiles = await User.find({ _id: { $in: unique } })
+    .select('name designation role email phone department institutionalId')
+    .lean();
+
+  return new Map(
+    profiles.map((profile) => [
+      String(profile._id),
+      {
+        id: String(profile._id),
+        name: profile.name,
+        designation: profile.designation,
+        role: profile.role,
+        email: profile.email ?? null,
+        phone: profile.phone ?? null,
+        department: profile.department ?? null,
+        institutionalId: profile.institutionalId ?? null,
+      },
+    ])
+  );
+}
+
 module.exports = {
   normalizeEmail,
   findById,
@@ -476,4 +513,5 @@ module.exports = {
   updateAdminUser,
   resetAdminUserPassword,
   listCommitteeMembers,
+  findPublicProfiles,
 };
