@@ -32,7 +32,7 @@ It is delivered as **28 self-contained vertical slices** (15 backend `BE-*`, 13 
 ## 1. Target repository layout
 
 ```
-<repo-root>
+<repo-root>/
 ├─ planning/                 # this pack (source of truth; do not build app code here)
 │  ├─ state.md  IMPLEMENTATION_PLAN.md  AGENT_EXECUTION_GUIDE.md
 │  ├─ docs/ {00-review-and-decisions.md, specs/00…05, api-examples.http, ACCEPTANCE_REPORT.md}
