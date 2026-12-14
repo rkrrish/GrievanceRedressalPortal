@@ -1,0 +1,57 @@
+.page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.pageHeader {
+  margin-bottom: var(--space-6);
+}
+
+.editCard {
+  margin-top: var(--space-5);
+}
+
+.readOnlyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.readOnlyItem dt {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-subtitle-size);
+  line-height: var(--text-subtitle-line-height);
+}
+
+.readOnlyItem dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--text-button-weight);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .readOnlyGrid,
+  .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

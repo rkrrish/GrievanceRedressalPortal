@@ -11,14 +11,14 @@ A user signs in, is redirected by role (and forced to `/change-password` when re
 `context/AuthContext.jsx` (user, token, role, `mustChangePassword`, `login`, `logout`, `refreshUser`; token in `sessionStorage`), `api/auth.api.js`, `api/axiosClient.js` (Bearer injection; on `401` (any code except `AUTH_INVALID_CREDENTIALS` **on the login call**) ⇒ clear session + redirect `/login`; on `403 AUTH_PASSWORD_CHANGE_REQUIRED` ⇒ `/change-password`), `components/layout/ProtectedRoute.jsx` (props: `roles?`), `pages/auth/{LoginPage,ChangePasswordPage}.jsx`, `pages/profile/ProfilePage.jsx` (phone, department editable; others read-only), router in `App.jsx` with placeholder pages for routes owned by later tickets (`/dashboard`, `/committee`, `/committee/assigned`, `/tickets/new`, `/tickets/:ticketId`, `/admin/*`) each a clearly marked "Coming in FE-xx" stub.
 
 ## Acceptance criteria
-- [ ] Login card matches Page 1 wireframe (4px blue bar, serif "Sign In", one-line subtitle, 44px fields, full-width 44px navy button, inline error alert for 401).
-- [ ] Successful login routes to role home (D-26); `mustChangePassword` ⇒ `/change-password` and **all nav links disabled**, Logout still works.
-- [ ] Change-password form (current/new/confirm) with client rules from `03 §3.5`; wrong current shows inline error (does **not** log out); success stores new token and goes to role home.
-- [ ] Wrong role on a route ⇒ redirect to own home; unauthenticated ⇒ `/login` (with return-to).
-- [ ] Nav bar shows exactly the D-26 links per role (≤4), active link highlighted; header shows user name linking to `/profile` and a Logout button (top-right).
-- [ ] 401 anywhere (expired/revoked) clears session and redirects; page reload keeps session (sessionStorage) and re-validates via `GET /auth/me`.
-- [ ] Profile page updates phone/department via `PATCH /users/me` with success/error feedback.
-- [ ] RTL tests: guard redirects (unauth, wrong role, mustChange), login error rendering, nav items per role, interceptor behaviour (mock axios).
+- [x] Login card matches Page 1 wireframe (4px blue bar, serif "Sign In", one-line subtitle, 44px fields, full-width 44px navy button, inline error alert for 401).
+- [x] Successful login routes to role home (D-26); `mustChangePassword` ⇒ `/change-password` and **all nav links disabled**, Logout still works.
+- [x] Change-password form (current/new/confirm) with client rules from `03 §3.5`; wrong current shows inline error (does **not** log out); success stores new token and goes to role home.
+- [x] Wrong role on a route ⇒ redirect to own home; unauthenticated ⇒ `/login` (with return-to).
+- [x] Nav bar shows exactly the D-26 links per role (≤4), active link highlighted; header shows user name linking to `/profile` and a Logout button (top-right).
+- [x] 401 anywhere (expired/revoked) clears session and redirects; page reload keeps session (sessionStorage) and re-validates via `GET /auth/me`.
+- [x] Profile page updates phone/department via `PATCH /users/me` with success/error feedback.
+- [x] RTL tests: guard redirects (unauth, wrong role, mustChange), login error rendering, nav items per role, interceptor behaviour (mock axios).
 
 ## Files touched
 `frontend/src/{api,context,components/layout,pages/auth,pages/profile,App.jsx}`.

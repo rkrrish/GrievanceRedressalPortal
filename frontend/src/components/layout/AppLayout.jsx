@@ -12,11 +12,17 @@ export default function AppLayout({
   user = null,
   navItems = [],
   onLogout = null,
+  navDisabled = false,
   children = null,
 }) {
   return (
     <div className={styles.shell}>
-      <InstitutionalHeader user={user} navItems={navItems} onLogout={onLogout} />
+      <InstitutionalHeader
+        user={user}
+        navItems={navItems}
+        onLogout={onLogout}
+        navDisabled={navDisabled}
+      />
       <main className={styles.canvas} data-testid="app-canvas">
         <div className={styles.content}>{children ?? <Outlet />}</div>
       </main>
