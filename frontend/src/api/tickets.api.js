@@ -37,6 +37,18 @@ export async function history(ticketId, params = {}) {
   return unwrapList(response);
 }
 
-const ticketsApi = { list, summary, create, get, history };
+/** GET /tickets/:ticketId/messages → { items: Message[], meta } (ascending) */
+export async function messages(ticketId, params = {}) {
+  const response = await axiosClient.get(`/tickets/${ticketId}/messages`, { params });
+  return unwrapList(response);
+}
+
+/** POST /tickets/:ticketId/messages → { message: Message, ticketStatus } */
+export async function postMessage(ticketId, payload) {
+  const response = await axiosClient.post(`/tickets/${ticketId}/messages`, payload);
+  return unwrapData(response);
+}
+
+const ticketsApi = { list, summary, create, get, history, messages, postMessage };
 
 export default ticketsApi;

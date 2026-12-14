@@ -6,6 +6,7 @@ import ActivityTimeline from '../../components/ticket/ActivityTimeline';
 import CaseDetailsCard from '../../components/ticket/CaseDetailsCard';
 import CaseHeader from '../../components/ticket/CaseHeader';
 import CaseMetaPanel from '../../components/ticket/CaseMetaPanel';
+import ConversationThread from '../../components/ticket/ConversationThread';
 import { ROLES } from '../../constants/roles';
 import { useAuth } from '../../context/AuthContext';
 import useTicket from '../../hooks/useTicket';
@@ -24,8 +25,12 @@ import styles from './GrievanceDetailPage.module.css';
  *   <ActionPanelSlot ticket reload />   right, below metadata       (FE-06 / FE-07)
  *   <AttachmentsSlot ticket reload />   inside the details card     (FE-08)
  */
-function ConversationSlot({ ticket: _ticket, reload: _reload }) {
-  return <div className={styles.slot} data-slot="conversation" />;
+function ConversationSlot({ ticket, reload }) {
+  return (
+    <div className={styles.slot} data-slot="conversation">
+      <ConversationThread ticket={ticket} reload={reload} />
+    </div>
+  );
 }
 
 function ActionPanelSlot({ ticket: _ticket, reload: _reload }) {

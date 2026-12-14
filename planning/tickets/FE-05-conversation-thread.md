@@ -11,13 +11,13 @@ Users read the public/internal conversation and post replies or internal notes; 
 `components/ticket/ConversationThread.jsx` + `MessageComposer.jsx` mounted in `ConversationSlot`; `api/tickets.api.js` (`messages`, `postMessage`). Visibility of controls driven only by `ticket.actions`.
 
 ## Acceptance criteria
-- [ ] Messages ascending with sender name, designation, role label, IST time; internal notes rendered in `CalloutBox` labelled "Internal Note — Committee Only"; complainant messages marked via `isComplainant`.
-- [ ] Composer: textarea (1–4000, counter); radio **Public Reply / Internal Note** rendered only if `actions.canPostInternalNote` (complainants never see it); hidden entirely if neither post action allowed; `Post Message` button ≥140×44 bottom-right.
-- [ ] After posting: list refreshes; if response indicates ticket status changed (WAITING→IN_PROGRESS) the page `reload()`s so meta/timeline update.
-- [ ] `409 TICKET_CLOSED` ⇒ composer replaced by a read-only notice; field errors displayed inline.
-- [ ] Pagination/"Load earlier" when >limit.
-- [ ] COMMITTEE_STUDENT view never shows ids/emails (renders only DTO name/designation).
-- [ ] RTL tests: composer per role/actions fixture, internal note styling, post success/failure, auto-resume reload.
+- [x] Messages ascending with sender name, designation, role label, IST time; internal notes rendered in `CalloutBox` labelled "Internal Note — Committee Only"; complainant messages marked via `isComplainant`.
+- [x] Composer: textarea (1–4000, counter); radio **Public Reply / Internal Note** rendered only if `actions.canPostInternalNote` (complainants never see it); hidden entirely if neither post action allowed; `Post Message` button ≥140×44 bottom-right.
+- [x] After posting: list refreshes; if response indicates ticket status changed (WAITING→IN_PROGRESS) the page `reload()`s so meta/timeline update.
+- [x] `409 TICKET_CLOSED` ⇒ composer replaced by a read-only notice; field errors displayed inline.
+- [x] Pagination/"Load earlier" when >limit.
+- [x] COMMITTEE_STUDENT view never shows ids/emails (renders only DTO name/designation).
+- [x] RTL tests: composer per role/actions fixture, internal note styling, post success/failure, auto-resume reload.
 
 ## Files touched
 `frontend/src/components/ticket/*`, `api/tickets.api.js`, `pages/shared/GrievanceDetailPage.jsx` (only to pass props into the slot).

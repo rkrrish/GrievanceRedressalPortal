@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: fe11-agent (FE-11 admin audit logs & overview panels)
+> **Last updated:** 2026-12-14 · by: fe05-agent (FE-05 conversation thread)
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-14`, `FE-05`, `FE-06`, `FE-07`, `FE-08` (FE-11 DONE; FE-12 waits on all FE + BE-14).
+**Startable now:** `BE-14`, `FE-06`, `FE-07`, `FE-08` (FE-05, FE-11 DONE; FE-12 waits on all FE + BE-14).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -69,7 +69,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | DONE | fe02-agent | 2026-12-14 | 2026-12-14 | Dashboard KPIs + Active/Resolved table + submit form; 2 new suites / 18 tests, full suite 23/106 + lint + build green |
 | FE-03 | Committee dashboard | FE-01, BE-07 | DONE | fe03-agent | 2026-12-14 | 2026-12-14 | Committee queue + assigned route, KPI cards, server-side filters, masked complainant column; 15 new tests (22 suites / 103 total) + lint + build green |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | DONE | fe04-agent | 2026-12-14 | 2026-12-14 | 65/35 workspace + timeline + slots; 1 new suite / 17 tests, full suite 25/138 + lint + build green |
-| FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
+| FE-05 | Conversation thread | FE-04, BE-11 | DONE | fe05-agent | 2026-12-14 | 2026-12-14 | Ascending messages + CalloutBox internal notes + role-adaptive composer + Load earlier; 1 new suite / 9 tests, full suite 31/170 + lint + build green |
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | TODO | | | | |
 | FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | TODO | | | | |
 | FE-08 | Attachments UI | FE-02, FE-04, BE-12 | TODO | | | | |
@@ -236,6 +236,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 30 suites / 161 tests green, Vite build succeeds.
 - Surprises / things the next agent must know: date inputs are interpreted as IST calendar days and sent as UTC ISO bounds (`from` = day start, `to` = day end), so an End Date includes the whole day; the export truncation flag is read from the `X-Export-Truncated` response header; the Details expansion renders one entry in a callout below the table because `DataTable` has no expandable-row contract.
 
+### FE-05 — Conversation thread — DONE 2026-12-14 — fe05-agent
+- What was built: Ticket conversation thread (`ConversationThread`) and role-adaptive composer (`MessageComposer`) mounted in `GrievanceDetailPage`'s `ConversationSlot`. Renders ascending messages with sender name, designation, role label, IST timestamp, `isComplainant` marker, and `CalloutBox` ("Internal Note — Committee Only") for internal notes; supports "Load earlier" pagination, 1–4000 counter, `actions`-driven Public/Internal radio (defaulting to Internal when `canPostPublicReply` is false, hidden when neither allowed), `409 TICKET_CLOSED` read-only notice, inline field errors, and automatic `reload()` on status change (D-14.5 auto-resume).
+- Files created/changed: Created `frontend/src/components/ticket/{ConversationThread.jsx,MessageComposer.jsx}`, `frontend/src/tests/conversationThread.test.jsx`. Edited `frontend/src/api/tickets.api.js` (`messages`, `postMessage`), `frontend/src/components/ticket/ticket.module.css`, `frontend/src/pages/shared/GrievanceDetailPage.jsx` (`ConversationSlot` wiring).
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 31 suites / 170 tests green (9 new), Vite production build succeeds.
+- Surprises / things the next agent must know: When `totalPages > 1`, `ConversationThread` fetches the last page first so "Load earlier" prepends older pages; `mergeMessages` deduplicates by `id`. `ConversationThread` handles `undefined` API responses defensively so existing `GrievanceDetailPage` tests that do not mock `ticketsApi.messages` continue passing.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -332,7 +338,7 @@ Parallelism guide (after the listed tickets are DONE):
 **Complainant & committee ticket data (FE-02/FE-03)** — all under `frontend/src/`.
 | Surface | Contract |
 |---|---|
-| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}` (named exports + default object; shared by complainant, committee and detail pages). |
+| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}`, `messages(ticketId, params?) → {items: Message[], meta}`, `postMessage(ticketId, payload) → {message: Message, ticketStatus}` (named exports + default object; shared by complainant, committee and detail pages). |
 | `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`); `listCommittees(params?) → Committee[]` — GET `/committees` with `limit: 50` default (shared with FE-10). |
 | `hooks/usePaginatedQuery.js` | `usePaginatedQuery(queryFn, params?, {enabled?, initialPage?}?) → {items, meta, page, setPage, loading, error, reload}`; resets to page 1 when `params` change and ignores stale responses. |
 | `pages/complainant/ComplainantDashboard.jsx` | Route element for `/dashboard` (complainant roles): 4 KPI cards from `/tickets/summary` + Active/Resolved paginated table. |
@@ -349,6 +355,8 @@ Parallelism guide (after the listed tickets are DONE):
 | `components/ticket/ResolutionCallout.jsx` | `{resolution}` — renders nothing when null; summary + resolved-by + IST date. |
 | `components/ticket/CaseMetaPanel.jsx` | `{ticket}` — Current Status, Priority, Assigned To/“Unassigned”, Reopen Count when >0, feedback summary when present. |
 | `components/ticket/ActivityTimeline.jsx` | `{entries?, meta?, error?, onLoadMore?, loadingMore?}` — ascending STATUS_CHANGE + ASSIGNMENT entries, IST times, SYSTEM actor as “System”, “Load more activity” when more pages exist. |
+| `components/ticket/ConversationThread.jsx` | `{ticket, reload?}` — ascending messages, `CalloutBox` for internal notes, `isComplainant` marker, "Load earlier" pagination, mounts `MessageComposer`, calls `reload()` on status change (FE-05). |
+| `components/ticket/MessageComposer.jsx` | `{ticket, onPosted?}` — `ticket.actions`-driven 1–4000 composer, Public Reply / Internal Note radio (only when `canPostInternalNote`), `409 TICKET_CLOSED` read-only notice, inline field errors (FE-05). |
 
 ---
 
@@ -440,6 +448,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe10-agent | FE-10 | Admin categories panel delivered: active+inactive 6-column table, create/edit dialog with `CATEGORY_DUPLICATE` name mapping, activate/deactivate confirmation, no committee write UI (D-12); `admin.api.js` now re-exports the catalog `listCommittees`; lint + 26 suites / 144 tests + build green. FE-10 DONE → ready queue BE-13, FE-05…FE-08. |
 | 2026-12-14 | be13-agent | BE-13 | Admin audit-log query/export (CSV+JSON, D-21) + system stats delivered: audit admin routes, reporting module, `tickets.countsForStats`/`users.countsForStats`; lint + 25 suites / 154 tests green. BE-13 DONE → BE-14 and FE-11 unblocked. |
 | 2026-12-14 | fe11-agent | FE-11 | Admin audit logs + overview panels delivered: 6-column read-only audit table with action/date filters, details JSON callout and authenticated CSV export (server filename + truncation notice); 4-KPI overview with per-status/per-committee tables from `/admin/stats`; both FE-11 stubs replaced in `adminPanels.js`; lint + 30 suites / 161 tests + build green. FE-11 DONE → only BE-14 and FE-05…FE-08 remain before FE-12. |
+| 2026-12-14 | fe05-agent | FE-05 | Conversation thread delivered: `ConversationThread` + `MessageComposer` in `ConversationSlot`, `tickets.api.js` (`messages`, `postMessage`), `CalloutBox` internal notes, `Load earlier` pagination, `409 TICKET_CLOSED` notice, auto-resume `reload()`; lint + 31 suites / 170 tests + build green. FE-05 DONE. |
 
 ---
 
