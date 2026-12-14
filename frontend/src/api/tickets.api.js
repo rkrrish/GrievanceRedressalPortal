@@ -1,0 +1,36 @@
+import axiosClient, { unwrapData, unwrapList } from './axiosClient';
+
+/**
+ * Grievance/ticket resource wrappers (FE-02). Uses the shared axios client
+ * only; pages never import axios (Addendum D-11). Response shapes follow
+ * Addendum D.1 (`TicketListItem`, `TicketDetail`, `Summary`) and the BE-06
+ * endpoints. Later frontend tickets reuse these four calls.
+ */
+
+/** GET /tickets → { items: TicketListItem[], meta: { page, limit, total, totalPages } } */
+export async function list(params = {}) {
+  const response = await axiosClient.get('/tickets', { params });
+  return unwrapList(response);
+}
+
+/** GET /tickets/summary → Summary (caller-scoped counts) */
+export async function summary(params = {}) {
+  const response = await axiosClient.get('/tickets/summary', { params });
+  return unwrapData(response);
+}
+
+/** POST /tickets → TicketDetail (complainants only) */
+export async function create(payload) {
+  const response = await axiosClient.post('/tickets', payload);
+  return unwrapData(response);
+}
+
+/** GET /tickets/:ticketId → TicketDetail */
+export async function get(ticketId) {
+  const response = await axiosClient.get(`/tickets/${ticketId}`);
+  return unwrapData(response);
+}
+
+const ticketsApi = { list, summary, create, get };
+
+export default ticketsApi;

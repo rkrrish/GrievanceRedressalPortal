@@ -5,9 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY, AuthProvider } from '../context/AuthContext';
 import authApi from '../api/auth.api';
+import ticketsApi from '../api/tickets.api';
 import { ROLES } from '../constants/roles';
 
 vi.mock('../api/auth.api');
+vi.mock('../api/tickets.api');
 
 const STUDENT = {
   id: 'u1',
@@ -20,6 +22,11 @@ const ADMIN = { ...STUDENT, id: 'u2', name: 'Adi Admin', role: ROLES.ADMIN };
 
 function renderApp({ user = null, path = '/' } = {}) {
   authApi.getMe.mockResolvedValue(user ?? STUDENT);
+  ticketsApi.list.mockResolvedValue({
+    items: [],
+    meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+  });
+  ticketsApi.summary.mockResolvedValue({ total: 0, byStatus: {}, unassigned: 0 });
   if (user) {
     sessionStorage.setItem(AUTH_TOKEN_KEY, 'token-1');
     sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
@@ -49,7 +56,7 @@ describe('App router wiring (AC-2, AC-4, AC-5)', () => {
     renderApp({ user: STUDENT, path: '/admin/users' });
 
     expect(await screen.findByText('My Grievances')).toBeInTheDocument();
-    expect(screen.getByText('Coming in FE-02.')).toBeInTheDocument();
+    expect(screen.getByText('Track and manage your submitted complaints.')).toBeInTheDocument();
   });
 
   it('[AC-5] renders the role-correct nav and the admin workspace shell', async () => {

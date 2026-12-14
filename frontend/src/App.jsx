@@ -10,6 +10,8 @@ import GalleryPage from './pages/dev/GalleryPage';
 import LoginPage from './pages/auth/LoginPage';
 import ChangePasswordPage from './pages/auth/ChangePasswordPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import ComplainantDashboard from './pages/complainant/ComplainantDashboard';
+import NewGrievancePage from './pages/complainant/NewGrievancePage';
 import AdminWorkspace from './pages/admin/AdminWorkspace';
 import { ADMIN_PANELS } from './pages/admin/adminPanels';
 
@@ -81,8 +83,8 @@ export default function App() {
           <Route path="/tickets/:ticketId" element={<ComingSoon title="Grievance Detail" ticket="FE-04" />} />
 
           <Route element={<ProtectedRoute roles={COMPLAINANT_ROLES} />}>
-            <Route path="/dashboard" element={<ComingSoon title="My Grievances" ticket="FE-02" />} />
-            <Route path="/tickets/new" element={<ComingSoon title="Submit a Grievance" ticket="FE-02" />} />
+            <Route path="/dashboard" element={<ComplainantDashboard />} />
+            <Route path="/tickets/new" element={<NewGrievancePage />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={COMMITTEE_ROLES} />}>

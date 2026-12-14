@@ -1,0 +1,52 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.recordsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.recordsTitle {
+  color: var(--color-navy-primary);
+}
+
+.viewLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--color-royal-accent);
+  font-size: var(--text-card-title-size);
+  font-weight: var(--text-button-weight);
+  text-decoration: none;
+}
+
+.viewLink:hover {
+  color: var(--color-navy-primary);
+  text-decoration: underline;
+}
+
+.retryRow {
+  margin-top: var(--space-3);
+}
