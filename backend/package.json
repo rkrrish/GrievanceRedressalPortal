@@ -2,6 +2,7 @@
   "name": "grievance-portal-backend",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Backend API scaffold for the Resolve-with-0 Grievance Redressal Portal (MERN prototype)",
   "main": "src/server.js",
   "engines": {
@@ -14,6 +15,7 @@
     "format": "prettier --write .",
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
+    "test:docs": "jest tests/integration/docs.test.js --runInBand",
     "seed:init": "node src/scripts/seedInit.js"
   },
   "dependencies": {
@@ -26,6 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.9.5",
     "multer": "^1.4.5-lts.1",
+    "swagger-ui-express": "^5.0.1",
     "uuid": "^9.0.1",
     "zod": "^3.24.1"
   },

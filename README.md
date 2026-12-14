@@ -4,7 +4,7 @@ A role-controlled, auditable **college grievance redressal portal** built as a *
 Students and faculty raise grievances, departmental committees triage, communicate, assign and
 resolve them, and system administrators manage users, categories and immutable audit logs.
 
-The application replaces informal email/paper/walk-in tracking with a structured workflow:
+The application grievance redressal with a structured workflow:
 a grievance receives an atomic reference number (`GRV-YYYY-NNNNN`), is routed to one of four
 institutional committees, moves through a guarded status machine, supports public replies and
 private committee notes, records a resolution, accepts post-resolution feedback, and can be
@@ -15,11 +15,6 @@ reopened within policy.
 > the grievance lifecycle are implemented. Authentication integrations, notifications, SLA/automation,
 > multi-tenancy and other production concerns are intentionally out of scope — see
 > [Prototype scope & limitations](#8-prototype-scope--limitations).
-
-> **Project status:** all 28 planned tickets are complete; backend and frontend test suites, lint
-> and builds were green at sign-off. The evidence is recorded in
-> [`docs/ACCEPTANCE_REPORT.md`](docs/ACCEPTANCE_REPORT.md) and
-> [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 ---
 
@@ -33,7 +28,9 @@ reopened within policy.
 6. [Running the application](#6-running-the-application)
 7. [How the project was developed](#7-how-the-project-was-developed)
 8. [Prototype scope & limitations](#8-prototype-scope--limitations)
-9. [Documentation map](#9-documentation-map)
+9. [Application screenshots & walkthrough](#9-application-screenshots--walkthrough)
+10. [Documentation map](#10-documentation-map)
+11. [License](#11-license)
 
 ---
 
@@ -362,6 +359,16 @@ Base path: `/api/v1`; public health probe: `GET /api/health`.
 
 Request/response examples for every endpoint are in [`docs/api-examples.http`](docs/api-examples.http).
 
+#### Interactive API documentation (Swagger UI)
+
+The backend ships interactive Swagger/OpenAPI documentation. With the API running, open
+**<http://localhost:5000/api/docs/>** to browse every endpoint, inspect request/response schemas and
+call endpoints directly from the browser (click **Authorize** and paste the JWT from
+`POST /api/v1/auth/login`). The raw OpenAPI 3.0 contract is served at
+<http://localhost:5000/api/docs/openapi.json>. In the Docker Compose stack the same UI is available at
+<http://localhost:8080/api/docs/> (through the frontend nginx proxy) or
+<http://localhost:5000/api/docs/> (backend port).
+
 ### 4.7 Security and privacy design
 
 - JWT access tokens with server-side freshness checks (role/committee changes apply immediately).
@@ -393,8 +400,8 @@ A local MongoDB can be a service, a container, or a locally installed `mongod`. 
 ### 5.2 Clone the project
 
 ```bash
-git clone <repository-url>
-cd  
+git clone https://github.com/rkrrish/GrievanceRedressalPortal.git
+cd  GrievanceRedressalPortal
 ```
 
 ### 5.3 Backend installation
@@ -518,6 +525,84 @@ The backend starts with `npm start` (no watch mode). Before a real deployment, p
 values for MongoDB, JWT, CORS, upload storage and administrator seeding, and serve the built
 frontend behind the same origin or configure CORS accordingly.
 
+### 5.8 Docker quick start (evaluation)
+
+The repository ships a complete Docker Compose stack so the application can be evaluated without
+installing Node.js or MongoDB locally. This section is additive: it supersedes the earlier
+"no Docker/Compose" note in §8.3 for local/evaluation use.
+
+**Stack**
+
+| Service | Image / build | Purpose |
+|---|---|---|
+| `mongo` | `mongo:7` | Database, persisted in the `mongo_data` volume. |
+| `backend` | `backend/Dockerfile` | Express API on port `5000`; seeds committees, categories and the first admin automatically, then starts the server. |
+| `frontend` | `frontend/Dockerfile` | Vite build served by Nginx on port `8080`; proxies `/api/*` to the backend. |
+
+**Prerequisites:** Docker Engine 20.10+ with Compose v2 (Docker Desktop includes both).
+
+**Build and run**
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+docker compose up --build
+```
+
+The first build downloads dependencies and can take a few minutes. Once the services are healthy:
+
+| Check | URL |
+|---|---|
+| Application | <http://localhost:8080> |
+| API health | <http://localhost:5000/api/health> |
+
+Sign in with the default seeded administrator, then change the forced temporary password:
+
+```text
+ADMIN_EMAIL=admin@example.com
+ADMIN_INITIAL_PASSWORD=Admin@123
+```
+
+Continue with [§6.2 First login](#62-first-login) to create students, faculty and committee users.
+
+**Configuration (optional)**
+
+Defaults in `docker-compose.yml` make the stack runnable with no setup. To override ports, secrets or
+the seeded admin account, copy the root environment template and edit it before starting:
+
+```bash
+cp .env.example .env
+# edit .env, then:
+docker compose up --build
+```
+
+At minimum, replace `JWT_SECRET` with a long random value (32+ characters) and change
+`ADMIN_INITIAL_PASSWORD` for anything beyond a throwaway local test. Changing the admin credentials
+after the first start has no effect while the database volume exists (the seed is idempotent); run
+`docker compose down -v` to reset and seed again.
+
+**Day-to-day commands**
+
+```bash
+docker compose build              # build the images without starting anything
+docker compose up -d --build      # rebuild and run in the background
+docker compose stop               # stop containers without removing them
+docker compose start              # restart the stopped containers later
+docker compose logs -f backend    # follow API/seed logs
+docker compose ps                 # service status and health
+docker compose down               # remove containers (data is kept in volumes)
+docker compose down -v            # remove containers and delete database + uploads
+```
+
+Notes:
+
+- Database seeding runs on every backend start but is idempotent, so restarts do not duplicate data.
+- Uploaded attachments and MongoDB data persist in the `mongo_data` and `uploads_data` named volumes.
+- The frontend is built with `VITE_API_BASE_URL=/api/v1` and Nginx proxies same-origin requests to
+  the backend, so no browser CORS configuration is required.
+- Docker files live in `backend/Dockerfile`, `backend/docker-entrypoint.sh`,
+  `frontend/Dockerfile` and `frontend/nginx.conf`; the stack is defined in `docker-compose.yml`.
+
 ---
 
 ## 6. Running the application
@@ -583,6 +668,7 @@ Open <http://localhost:5173>.
 | Check | Command / URL |
 |---|---|
 | API health | `GET http://localhost:5000/api/health` |
+| Swagger UI | <http://localhost:5000/api/docs/> |
 | Frontend | <http://localhost:5173> |
 | Design-system gallery (dev only) | <http://localhost:5173/__gallery> |
 | API examples | [`docs/api-examples.http`](docs/api-examples.http) |
@@ -678,6 +764,39 @@ The result is documented in [`docs/ACCEPTANCE_REPORT.md`](docs/ACCEPTANCE_REPORT
 | 5 | Conversation thread, resolution actions, committee actions, attachments UI (`FE-05`–`FE-08`) |
 | 6 | Backend hardening + frontend acceptance audit (`BE-14`, `FE-12`) |
 
+
+### 7.7 AI development experience — Code0
+
+I used **Code0 as an AI-assisted development environment throughout the project**, not just for generating code, but also for understanding the existing codebase, translating requirements into implementation tasks, developing backend APIs, testing workflows, and reviewing code quality and security.
+
+I followed an iterative, documentation-driven approach: I provided Code0 with the project specifications, architecture decisions, implementation tickets and acceptance criteria; used it to investigate existing codebase; and reviewed the suggested changes and test evidence before proceeding further in the project.
+
+**Specific tasks where I used Code0:**
+
+1. **Codebase exploration and requirement analysis**
+
+   I used Code0's repository navigation, file-reading and code-search capabilities to understand the project structure and trace how the frontend, backend, API routes and database models interacted. It helped analyse the existing implementation against the planning documents, identify incomplete workflows, locate unimplemented frontend components, and highlight inconsistencies between the implementation and documentation.
+
+2. **Automated testing and end-to-end test planning**
+
+   Code0 helped map application workflows into test scenarios, identify edge cases and review API behaviour against the specifications. I used its integrated terminal to execute the backend and frontend test suites, lint checks and production build. The backend was tested using **Jest, Supertest and mongodb-memory-server**, while the frontend was tested using **Vitest and React Testing Library**.
+
+   I also used Code0 to prepare a **171-case manual test report** covering application setup, user workflows, API responses, authorization, database operations, attachments, audit logging and known limitations. The final recorded automated test results were 29 backend suites with 165 tests and 36 frontend test files with 192 tests, alongside successful lint checks and a frontend production build.
+
+3. **Code quality, security and GitHub-readiness review**
+
+   Before publishing the project, I used Code0's specialist security and code-review agents to inspect the repository and Git history for accidentally exposed credentials, personal information, local machine paths, dependency vulnerabilities and code-quality issues. I also used its Git and terminal tools to inspect commit history, review changes, clean up repository paths, improve `.gitignore`, and run `npm audit fix`. Where dependency fixes required breaking major-version upgrades, Code0 helped identify the migration implications rather than applying potentially disruptive updates automatically.
+
+**Tools and capabilities used through Code0**
+
+- **Repository and file exploration:** Listing directories, reading source files, inspecting project documentation and tracing module dependencies.
+- **Integrated terminal:** Running npm scripts, automated tests, lint checks, production builds, dependency audits and shell-based verification commands.
+- **Git integration:** Inspecting working-tree changes, diffs, commit history, branches and worktrees; applying and verifying repository changes.
+- **File editing:** Creating and updating implementation files, test cases, API examples, documentation and manual test reports.
+
+Overall, Code0 helped me use AI across the **software development lifecycle — requirement analysis, implementation, integration, testing and code review**. It helped me investigate problems systematically, validate implementation decisions against documented requirements, and identify limitations instead of treating successful code generation as proof that a feature was correct.
+
+
 ---
 
 ## 8. Prototype scope & limitations
@@ -731,7 +850,75 @@ The following are deliberate non-goals for this prototype:
 
 ---
 
-## 9. Documentation map
+## 9. Application screenshots & walkthrough
+
+The seven screenshots below were captured from a running instance using a seeded demo dataset: one
+student complainant, one committee faculty member, one accounts officer and an administrator. They
+follow the core workflow end to end rather than trying to show every screen. All names, email
+addresses and grievance text in the captures are fictional.
+
+### 9.1 Sign in and complainant landing
+
+The portal uses institutional email/password authentication. After sign-in, each role is routed to
+its own workspace and only sees the navigation and records its role permits.
+
+![Sign-in page with institutional branding](docs/screenshots/01-login.png)
+
+![Complainant dashboard with KPI cards and submitted records](docs/screenshots/02-complainant-dashboard.png)
+
+The student dashboard demonstrates the KPI summary (total, open/in review, awaiting reply, resolved),
+the **Active / Resolved** segmented filter, and the grievance table with atomic `GRV-YYYY-NNNNN`
+reference numbers, category, status and last activity.
+
+### 9.2 Grievance submission
+
+![Submit a grievance form with category, priority, subject, description and attachments](docs/screenshots/03-submit-grievance.png)
+
+The submission form shows how routing is kept intentional: the selected **category** determines the
+responsible committee and its minimum priority (for example, anti-ragging cases cannot be filed below
+**Urgent**). Subject and description limits are validated, supporting documents are optional, and a
+successful submission creates a numbered grievance in the `OPEN` state.
+
+### 9.3 Grievance detail, resolution and feedback
+
+![Resolved grievance detail with public conversation, official resolution, feedback and activity timeline](docs/screenshots/04-grievance-detail.png)
+
+This is the complainant's view of a completed grievance. It combines the case description, official
+resolution, public conversation, post-resolution feedback and the full activity timeline. Internal
+committee notes are deliberately absent from this view, while the status and resolution actions show
+what the complainant may do next (confirm and close, or reopen).
+
+### 9.4 Committee triage and workflow controls
+
+![Committee redressal queue with KPIs, filters and scoped cases](docs/screenshots/05-committee-queue.png)
+
+The committee queue is scoped to the signed-in member's committees. It demonstrates the queue KPIs
+(unassigned, in progress, waiting on user, resolved), server-side status/priority filters and the
+**All Cases / My Cases** switch.
+
+![Committee detail with complainant profile, internal note and assignment/workflow actions](docs/screenshots/06-committee-actions.png)
+
+The committee detail view adds what only committee faculty may see: complainant contact fields, an
+**Internal Note — Committee Only** callout, and the assignment, priority and status controls. These
+actions are driven by the server-provided `actions` block, so the UI cannot offer a transition the
+workflow engine would reject.
+
+### 9.5 Administration and oversight
+
+![Admin system overview with aggregate grievance statistics by status and committee](docs/screenshots/07-admin-overview.png)
+
+The administrator workspace shows aggregate statistics by status and committee without exposing
+grievance content. The same workspace provides user management, category management, and immutable
+audit logs, which are reachable from the panel navigation.
+
+**What this walkthrough evidences:** role-based authentication and landing pages, grievance submission
+with a unique reference, role-scoped visibility and complainant masking, assignment and guarded status
+transitions, public replies versus internal notes, resolution and feedback, and aggregate
+administrative oversight.
+
+---
+
+## 10. Documentation map
 
 | Document | What it contains |
 |---|---|
@@ -745,6 +932,17 @@ The following are deliberate non-goals for this prototype:
 | [`docs/ACCEPTANCE_REPORT.md`](docs/ACCEPTANCE_REPORT.md) | Final acceptance evidence and master-checklist results. |
 | [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) | Detailed manual test plan (setup, UI, API and database cases). |
 | [`docs/api-examples.http`](docs/api-examples.http) | Ready-to-run request examples for every endpoint. |
+| [Swagger UI](http://localhost:5000/api/docs/) | Interactive, always-current API documentation (OpenAPI 3.0). |
+
+---
+
+## 11. License
+
+This project is released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Krrish. You may use, copy, modify and distribute the code, including for
+commercial purposes, provided the copyright notice and permission notice are retained. The software
+is provided **as is**, without warranty of any kind.
 
 ---
 

@@ -1,7 +1,7 @@
 /**
  * Express application assembly (BE-00 request pipeline):
- *   requestId → helmet → cors → global rate limit → JSON parse → routers
- *   → not-found → error handler.
+ *   requestId → helmet → cors → API docs → global rate limit → JSON parse
+ *   → routers → not-found → error handler.
  *
  * `createApp({ extraRouter })` is exported for tests so a dummy validated route
  * can prove the middleware chain without adding test-only routes to production.
@@ -15,6 +15,7 @@ const requestId = require('./middlewares/requestId');
 const { globalLimiter } = require('./middlewares/rateLimit');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/error');
+const docs = require('./docs');
 const { router: v1Router, healthRouter } = require('./routes/v1');
 
 function createApp({ extraRouter } = {}) {
@@ -33,6 +34,9 @@ function createApp({ extraRouter } = {}) {
       },
     })
   );
+  // Kept before the limiter so the UI/assets do not consume API quota.
+  app.use('/api/docs', docs.router);
+
   app.use(globalLimiter);
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false }));

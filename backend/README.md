@@ -90,13 +90,40 @@ include a stack trace.
 Request/response examples for every endpoint live in
 [`../docs/api-examples.http`](../docs/api-examples.http).
 
+### Interactive API documentation (Swagger UI)
+
+The API ships an OpenAPI 3.0 contract and a Swagger UI:
+
+- **Swagger UI:** <http://localhost:5000/api/docs/>
+- **Raw OpenAPI JSON:** <http://localhost:5000/api/docs/openapi.json>
+- **In Docker Compose:** <http://localhost:8080/api/docs/> (nginx proxies `/api`) or
+  <http://localhost:5000/api/docs/> (backend port)
+
+The document is hand-maintained in [`src/docs/openapi.js`](src/docs/openapi.js), and the UI/router
+lives in [`src/docs/index.js`](src/docs/index.js). Role, ticket-status, priority and audit-action
+enums are imported from the runtime constants, so the contract stays aligned with the backend.
+
+To call protected endpoints from the UI:
+
+1. Expand **Auth → POST /auth/login** and execute it with a seeded account.
+2. Copy `data.accessToken` from the response.
+3. Click **Authorize** and paste the token (without the `Bearer ` prefix).
+4. Execute any other endpoint; Swagger UI attaches the bearer token automatically.
+
+Accounts with `mustChangePassword: true` must use **POST /auth/change-password** first and copy the
+new token. The docs are intentionally public in this prototype; in a production deployment, gate
+`/api/docs` behind admin authentication or disable it at the reverse proxy.
+
+Run the docs smoke tests with `npm run test:docs`.
+
 ## Folder map
 
 ```text
 backend/
   src/
-    app.js                     Express assembly (requestId → helmet → cors → rate limit → JSON → routers → 404 → error)
+    app.js                     Express assembly (requestId → helmet → cors → docs → rate limit → JSON → routers → 404 → error)
     server.js                  HTTP entry point (connects MongoDB first)
+    docs/                      OpenAPI 3.0 contract + Swagger UI router (/api/docs)
     config/                    env.js (Zod-validated env), db.js (connect/disconnect)
     constants/                 roles, ticket status + FSM matrix, error codes, audit actions
     middlewares/               requestId, auth (JWT + password gate), rbac, validate, rateLimit, notFound, error

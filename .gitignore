@@ -19,3 +19,12 @@ uploads-test/
 *.log
 .DS_Store
 .DS_store
+
+# Docker local overrides (Dockerfiles, docker-compose.yml, nginx.conf and
+# .dockerignore files are committed; only machine-specific overrides are not).
+# Named volumes (mongo_data, uploads_data) live outside the repository.
+docker-compose.override.yml
+docker-compose.override.yaml
+docker-compose.*.local.yml
+docker-compose.*.local.yaml
+.docker/

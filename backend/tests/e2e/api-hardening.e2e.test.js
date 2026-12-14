@@ -2,8 +2,9 @@
  * BE-14 API hardening proofs.
  *
  *  - Route-guard enumeration: walk the real Express router stack and fail on
- *    any route without an explicit auth guard, except the two intentionally
- *    public endpoints (`GET /api/health`, `POST /api/v1/auth/login`).
+ *    any route without an explicit auth guard, except the intentionally public
+ *    endpoints (`GET /api/health`, `POST /api/v1/auth/login`) and the API
+ *    documentation (`/api/docs…`, public in this prototype).
  *  - Helmet/CORS headers stay enabled.
  *  - Error responses never leak a stack trace or raw error text.
  *  - Uploaded files are not reachable through any static route.
@@ -16,6 +17,18 @@ const { createApp } = require('../../src/app');
 const logger = require('../../src/shared/logger');
 
 const PUBLIC_ROUTES = new Set(['GET /api/health', 'POST /api/v1/auth/login']);
+
+// Swagger UI and its machine-readable contract are deliberately public in this
+// prototype; they expose no data without a bearer token. Gate or disable them
+// at the reverse proxy in a production deployment.
+const PUBLIC_PREFIXES = ['/api/docs'];
+
+function isPublicRoute(route) {
+  if (PUBLIC_ROUTES.has(routeKey(route))) return true;
+  return PUBLIC_PREFIXES.some(
+    (prefix) => route.path === prefix || route.path.startsWith(`${prefix}/`)
+  );
+}
 
 /**
  * Recover the mount path Express keeps only as a RegExp on a router layer.
@@ -99,14 +112,16 @@ describe('BE-14 API hardening', () => {
       expect(keys).toContain(publicRoute);
     }
 
-    const unguarded = routes.filter(
-      (route) => !route.auth && !PUBLIC_ROUTES.has(routeKey(route))
-    );
+    const unguarded = routes.filter((route) => !route.auth && !isPublicRoute(route));
     expect(unguarded.map(routeKey)).toEqual([]);
 
-    // Nothing is mounted outside the versioned API except the health probe.
+    // Nothing is mounted outside the versioned API except the health probe and
+    // the public API documentation.
     const outsideV1 = routes.filter(
-      (route) => !route.path.startsWith('/api/v1/') && routeKey(route) !== 'GET /api/health'
+      (route) =>
+        !route.path.startsWith('/api/v1/') &&
+        routeKey(route) !== 'GET /api/health' &&
+        !PUBLIC_PREFIXES.some((prefix) => route.path.startsWith(prefix))
     );
     expect(outsideV1.map(routeKey)).toEqual([]);
   });
@@ -182,10 +197,7 @@ describe('BE-14 API hardening', () => {
   });
 
   test('AC-2: uploads are never served statically', async () => {
-    for (const path of [
-      '/uploads/2026/12/anything.pdf',
-      '/api/v1/uploads/2026/12/anything.pdf',
-    ]) {
+    for (const path of ['/uploads/2026/12/anything.pdf', '/api/v1/uploads/2026/12/anything.pdf']) {
       const response = await request(app).get(path);
       expect([path, response.status]).toEqual([path, 404]);
       expect(response.body.error.code).toBe('ROUTE_NOT_FOUND');
