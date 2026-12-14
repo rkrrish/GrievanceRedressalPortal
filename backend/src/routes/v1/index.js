@@ -24,6 +24,7 @@ const router = express.Router();
 
 router.use('/auth', auth.router);
 router.use('/users', users.router);
+router.use('/admin', users.adminRouter);
 
 module.exports = {
   router,
