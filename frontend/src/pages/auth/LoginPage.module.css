@@ -1,0 +1,39 @@
+.card {
+  width: 100%;
+  max-width: 440px;
+}
+
+.cardTitle {
+  margin-bottom: var(--space-1);
+  font-family: var(--font-serif);
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-page-title-weight);
+  line-height: var(--text-page-title-line-height);
+  color: var(--color-navy-primary);
+}
+
+.subtitle {
+  margin-bottom: var(--space-6);
+  font-family: var(--font-sans);
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-subtitle-weight);
+  line-height: var(--text-subtitle-line-height);
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.submit {
+  width: 100%;
+  border-color: var(--color-navy-primary);
+  background-color: var(--color-navy-primary);
+}
+
+.submit:hover:not(:disabled) {
+  border-color: var(--color-navy-active);
+  background-color: var(--color-navy-active);
+}

@@ -2,10 +2,10 @@ import axios from 'axios';
 
 /**
  * The only module in the app allowed to import axios (Addendum D-11).
- * FE-01 plugs auth into the three extension points below:
- *   setTokenProvider(() => authStore.token)
- *   setUnauthorizedHandler(() => authStore.logout())
- *   setApiErrorMapper(fn) / use getApiError()
+ * Auth plugs into the extension points below:
+ *   setTokenProvider(() => token)
+ *   setUnauthorizedHandler(() => clearSession())
+ *   setPasswordChangeRequiredHandler(() => forcePasswordChange())
  */
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
@@ -17,6 +17,7 @@ const axiosClient = axios.create({
 
 let tokenProvider = () => null;
 let unauthorizedHandler = null;
+let passwordChangeRequiredHandler = null;
 
 export function setTokenProvider(provider) {
   tokenProvider = typeof provider === 'function' ? provider : () => null;
@@ -24,6 +25,10 @@ export function setTokenProvider(provider) {
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
+
+export function setPasswordChangeRequiredHandler(handler) {
+  passwordChangeRequiredHandler = typeof handler === 'function' ? handler : null;
 }
 
 axiosClient.interceptors.request.use((config) => {
@@ -35,12 +40,30 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** True when the failed request is the login call itself. */
+export function isLoginRequest(config) {
+  const url = typeof config?.url === 'string' ? config.url.split('?')[0] : '';
+  return url.endsWith('/auth/login');
+}
+
 axiosClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error?.response?.status === 401 && unauthorizedHandler) {
-      unauthorizedHandler(error);
+    const status = error?.response?.status;
+    const code = error?.response?.data?.error?.code;
+
+    if (status === 401) {
+      // A rejected login is an inline form error, never a session expiry.
+      const rejectedLogin = isLoginRequest(error.config) && code === 'AUTH_INVALID_CREDENTIALS';
+      if (!rejectedLogin && unauthorizedHandler) {
+        unauthorizedHandler(error);
+      }
+    } else if (status === 403 && code === 'AUTH_PASSWORD_CHANGE_REQUIRED') {
+      if (passwordChangeRequiredHandler) {
+        passwordChangeRequiredHandler(error);
+      }
     }
+
     return Promise.reject(error);
   }
 );
