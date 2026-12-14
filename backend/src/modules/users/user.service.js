@@ -112,10 +112,92 @@ async function createUser({
   });
 }
 
+/**
+ * Update the only profile fields a user may change about themselves (BE-03,
+ * spec 03 §3.2.1). Service-level field filtering keeps role/email/isActive
+ * immutable even if a schema guard is bypassed.
+ *
+ * @param {string} id
+ * @param {{phone?: string|null, department?: string|null}} fields
+ * @returns {Promise<object|null>}
+ */
+function updateSelf(id, fields = {}) {
+  const update = {};
+
+  if (Object.prototype.hasOwnProperty.call(fields, 'phone')) {
+    update.phone = fields.phone ?? null;
+  }
+  if (Object.prototype.hasOwnProperty.call(fields, 'department')) {
+    update.department = fields.department ?? null;
+  }
+
+  if (Object.keys(update).length === 0) {
+    return findById(id);
+  }
+
+  return User.findByIdAndUpdate(
+    id,
+    { $set: update },
+    { new: true, runValidators: true }
+  ).exec();
+}
+
+/**
+ * Record a successful login (BE-03 AC-1).
+ *
+ * @param {string} id
+ * @param {Date} [at]
+ * @returns {Promise<object|null>}
+ */
+function recordLogin(id, at = new Date()) {
+  return User.findByIdAndUpdate(
+    id,
+    { $set: { lastLoginAt: at } },
+    { new: true, runValidators: true }
+  ).exec();
+}
+
+/**
+ * Invalidate every outstanding token for a user (BE-03 logout).
+ *
+ * @param {string} id
+ * @returns {Promise<object|null>}
+ */
+function bumpTokenVersion(id) {
+  return User.findByIdAndUpdate(id, { $inc: { tokenVersion: 1 } }, { new: true }).exec();
+}
+
+/**
+ * Replace a user's password. Used by change-password (BE-03) and by the admin
+ * password-reset flow (BE-04).
+ *
+ * @param {string} id
+ * @param {string} password plain-text password (policy enforced)
+ * @param {{mustChangePassword?: boolean, bumpTokenVersion?: boolean}} [options]
+ * @returns {Promise<object|null>}
+ */
+async function setPassword(id, password, options = {}) {
+  const { mustChangePassword = false, bumpTokenVersion: shouldBump = true } = options;
+
+  assertPasswordPolicy(password);
+  const passwordHash = await hashPassword(password);
+
+  const update = { $set: { passwordHash, mustChangePassword } };
+  if (shouldBump) {
+    update.$inc = { tokenVersion: 1 };
+  }
+
+  return User.findByIdAndUpdate(id, update, { new: true, runValidators: true }).exec();
+}
+
 module.exports = {
   normalizeEmail,
   findById,
   findByEmail,
   findFirstAdmin,
   createUser,
+  updateSelf,
+  recordLogin,
+  bumpTokenVersion,
+  setPassword,
 };

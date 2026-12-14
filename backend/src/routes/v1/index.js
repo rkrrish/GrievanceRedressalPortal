@@ -7,6 +7,8 @@
  */
 const express = require('express');
 const { ok } = require('../../shared/response');
+const auth = require('../../modules/auth');
+const users = require('../../modules/users');
 
 function healthHandler(_req, res) {
   return ok(res, {
@@ -19,6 +21,9 @@ const healthRouter = express.Router();
 healthRouter.get('/health', healthHandler);
 
 const router = express.Router();
+
+router.use('/auth', auth.router);
+router.use('/users', users.router);
 
 module.exports = {
   router,

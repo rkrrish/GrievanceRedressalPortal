@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: be02-agent
+> **Last updated:** 2026-12-14 · by: be03-agent
 
 ---
 
@@ -35,11 +35,11 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-03` (BE-02 is DONE). `FE-00` is DONE; `FE-01` still waits on `BE-03`.
+**Startable now:** `BE-04`, `BE-05`, `FE-01` (BE-03 is DONE and unblocks all three).
 
 Parallelism guide (after the listed tickets are DONE):
-- after **BE-03** → `BE-04`, `BE-05`, `FE-01` in parallel
-- after **BE-06** → `FE-02`; after **BE-07** → `FE-03`; after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
+- after **BE-04** + **BE-06** → `BE-13`; after **BE-05** → `BE-06`; after **BE-06** → `FE-02`
+- after **BE-07** → `FE-03`; after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
 - after **FE-04** → `FE-05`, `FE-06`, `FE-07` in parallel (each only edits its own slot component + a one-line slot wiring in `GrievanceDetailPage.jsx` — resolve trivial merge conflicts there by keeping both lines)
 
 ---
@@ -50,7 +50,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-00 | Backend scaffolding & walking skeleton | — | DONE | be00-agent | 2026-12-13 | 2026-12-14 | Walking skeleton green; 8 suites / 23 tests + lint |
 | BE-01 | Audit module & immutability plugin | BE-00 | DONE | be01-agent | 2026-12-14 | 2026-12-14 | Audit module + immutable plugin; 2 new suites / 15 tests + lint |
 | BE-02 | Identity & catalog data + idempotent seed | BE-01 | DONE | be02-agent | 2026-12-14 | 2026-12-14 | Identity/catalog models + idempotent seed; 2 new suites / 12 tests + lint |
-| BE-03 | Auth, session & profile | BE-02 | TODO | | | | |
+| BE-03 | Auth, session & profile | BE-02 | DONE | be03-agent | 2026-12-14 | 2026-12-14 | Auth module + RBAC/profile; 1 new suite / 11 tests, full suite 13/61 green |
 | BE-04 | Admin user management | BE-03 | TODO | | | | |
 | BE-05 | Catalog API & committee members | BE-03 | TODO | | | | |
 | BE-06 | Grievance submission & complainant views | BE-03, BE-05 | TODO | | | | |
@@ -125,6 +125,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd backend && npm run lint && npm test` — 12 suites / 50 tests green (2 new suites / 12 new tests).
 - Surprises / next agent must know: `runSeed()` reuses an already-open Mongoose connection (test harness) and only connects/disconnects when `readyState === 0`; CLI exits 0/1 via a `require.main === module` wrapper. `users.createUser()` accepts a plain `password`, enforces the policy and hashes it; `findByEmail`/`findById` expose `{includePassword:true}` because `passwordHash` is `select:false`. `catalog` exports seed-facing `upsertCommittee`/`upsertCategory`; BE-05 should add its router/resolve helpers alongside, not replace them.
 
+### BE-03 — Auth, session & profile — DONE 2026-12-14 — be03-agent
+- What was built: Deep `auth` module (login → HS256 access token `{sub,role,tokenVersion}`, forced-password change, logout/revocation, me), `authenticate` middleware implementing the full D-16 order, `requireRole`, a 10/15-min login limiter, the users-module `PATCH /users/me` profile slice, and the `AUTH_LOGIN_SUCCESS`/`AUTH_LOGIN_FAILED`/`AUTH_PASSWORD_CHANGED`/`AUTH_LOGOUT` plus `USER_UPDATED` audit events.
+- Files/dirs created: `backend/src/modules/auth/{auth.token,auth.service,auth.schemas,auth.controller,auth.routes,index}.js`; `backend/src/middlewares/{auth,rbac}.js`; `backend/src/modules/users/{user.dto,user.schemas,user.controller,user.routes}.js`; updated `users/{user.service,index}.js`, `routes/v1/index.js`, `package.json`/`package-lock.json` (+`jsonwebtoken@^9`); `backend/tests/helpers/auth.js`; `backend/tests/integration/auth.test.js`.
+- Commands to verify: `cd backend && npm run lint && npm test` — 13 suites / 61 tests green (1 new suite / 11 new tests).
+- Surprises / things the next agent must know: `middlewares/auth.js` resolves `modules/auth` and `modules/users` lazily inside `authenticate` to avoid a router/load-time cycle; `req.user` is the fresh DB doc (no `passwordHash`), so role/committee changes apply immediately. The login limiter is a module-level instance (10/15 min/IP) — tests reset it with `loginLimiter.resetKey(...)` (exported from `auth.routes.js`, not the public module index). `users.setPassword(id, password, { mustChangePassword, bumpTokenVersion })` is ready for BE-04 reset-password; `users.recordLogin` was added beyond the ticket list so AC-1 can update `lastLoginAt` without auth importing the model. `auth/index.js` also exports `verifyAccessToken` for the middleware's public boundary.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -132,9 +138,9 @@ Parallelism guide (after the listed tickets are DONE):
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
 | audit | `record({actor,actorRole,action,targetType,targetId,before,after,metadata,req})→Promise<void>`, `query(filters,{page,limit,skip})→{items,total}`, `streamForExport(filters,cap=10000)→AsyncGenerator` | BE-01 | all (record), BE-13 (query/export) |
-| users | `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12). *(planned: `updateSelf`, `bumpTokenVersion`, `setPassword`, `listCommitteeMembers`, `findPublicProfiles`, `countsForStats`)* | BE-02 | seed (auth/BE-04 later) |
+| users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `toAuthUser(user)`, `router` (`PATCH /me`). *(planned: admin list/create/update/reset)* | BE-02/03 | seed, auth, BE-04 |
 | catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees`, `findCategoryByName`, `listCategories`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})` | BE-02 | seed; BE-05 adds `router`/`resolveCategoryForTicket`/`getCommitteeRefs` |
-| auth | *(planned)* `router`, `authenticate`, `requireRole` | BE-03 | all routes |
+| auth | `router` (`POST /login`, `POST /change-password`, `POST /logout`, `GET /me`), `authenticate`, `requireRole`, `verifyAccessToken(token)` | BE-03 | all protected routes; FE-01 |
 | tickets | *(planned)* `router`, `autoCloseExpired`, `loadTicketForUser`, `transition`, `getPolicy`, `countsForStats` | BE-06…BE-13 | conversations, reporting |
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
 | reporting | *(planned)* `router` | BE-13 | — |
@@ -145,7 +151,7 @@ Parallelism guide (after the listed tickets are DONE):
 
 **HTTP (`shared/`)** — `asyncHandler(fn)`; `ok(res, data, meta?, status=200)`, `paginated(res, items, {page,limit,total})`, `paginationMeta({page,limit,total})`, `noContent(res)`; `parsePagination(query)` → `{page,limit,skip}` (throws `400 VALIDATION_ERROR`); `logger.{debug,info,warn,error}(message, meta?)`.
 
-**Middleware (`middlewares/`)** — `requestId` (sets `req.id`, `res.locals.requestId`, `X-Request-Id`); `validate({body?,query?,params?})` → `400 VALIDATION_ERROR` with `details:[{field,message}]`; `notFound` → `404 ROUTE_NOT_FOUND`; `error` maps AppError/Zod/Multer/Mongoose/Cast/11000/unknown and always includes `requestId`; `rateLimit.buildLimiter({windowMs,max})` plus `globalLimiter` (429 `RATE_LIMIT_EXCEEDED`).
+**Middleware (`middlewares/`)** — `requestId` (sets `req.id`, `res.locals.requestId`, `X-Request-Id`); `validate({body?,query?,params?})` → `400 VALIDATION_ERROR` with `details:[{field,message}]`; `notFound` → `404 ROUTE_NOT_FOUND`; `error` maps AppError/Zod/Multer/Mongoose/Cast/11000/unknown and always includes `requestId`; `rateLimit.buildLimiter({windowMs,max})` plus `globalLimiter` (429 `RATE_LIMIT_EXCEEDED`); `auth.authenticate` (D-16 order, attaches fresh `req.user`, gate-exempts `/auth/me|change-password|logout`) and `rbac.requireRole(...roles)` (403 `RBAC_FORBIDDEN`).
 
 **Config / constants** — `config/env.js` exports the validated frozen env incl. `CORS_ORIGINS`; `config/db.js` exports `connectDb(uri?, options?)`, `disconnectDb()`, `connectionState()`; constants `ROLES/ROLE_VALUES/COMMITTEE_ROLES/COMPLAINANT_ROLES`, `TICKET_STATUSES/TICKET_STATUS_VALUES/TICKET_TRANSITIONS (empty placeholder)/TICKET_PRIORITIES`, `ERROR_CODES/getErrorDefinition`, `AUDIT_ACTIONS/AUDIT_ACTION_VALUES`.
 
@@ -155,7 +161,7 @@ Parallelism guide (after the listed tickets are DONE):
 
 **Seed (`src/scripts/seedInit.js`, BE-02)** — `runSeed(env?) → Promise<{committees,categories,adminCreated}>` exported for tests; CLI (`npm run seed:init`) wraps it with `require.main === module` and exits 0/1. Reuses an open Mongoose connection; validates only `MONGO_URI`/`ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` (policy-checked) plus optional `ADMIN_FULL_NAME`.
 
-**Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
+**Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `helpers/auth.js`: `DEFAULT_PASSWORD`, `createTestUser(overrides)`, `loginAs(role?, overrides?, app?) → {user,password,token,authHeader,loginResponse}`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
 
 ### Frontend shared surfaces
 *Added by FE-00 — all under `frontend/src/`. Props in `{…}`; `?` = optional.*
@@ -212,6 +218,8 @@ Parallelism guide (after the listed tickets are DONE):
 - BE-00: when `mongodb-memory-server` falls back to a system `mongod` whose version differs from its default (e.g. 8.0.40 vs 7.0.24) it prints a non-fatal “Possible version conflict / Using SystemBinary” warning. Tests pass; set `MONGOMS_SYSTEM_BINARY`/`MONGOMS_VERSION` to silence it.
 - BE-01: only `AuditLog` currently uses `enforceImmutability`. BE-02 added no append-only models; BE-06 must attach the same plugin to `TicketStatusHistory`, `TicketAssignment` and `TicketMessage` when those schemas are created (D-08). Audit HTTP routes are intentionally absent until BE-13.
 - BE-02: `seedInit.js` sets a process-local placeholder `JWT_SECRET` only when none is supplied, because `shared/logger.js` (BE-00) eagerly loads `config/env`. No token is signed and nothing is persisted; see §6 row 3. Remove this workaround if logger/env is made lazy later.
+- BE-03: the login limiter is a module-level in-memory store (10 attempts / 15 min / IP). It is shared by every app instance in the same Node process, so test files that log in repeatedly must reset it via `loginLimiter.resetKey(...)` (exported from `auth.routes.js`, not the public module index). A multi-process deployment would need a shared rate-limit store.
+- BE-03: `middlewares/auth.js` lazy-requires `modules/auth` and `modules/users` inside `authenticate` to break the router/load-time cycle (`users.router` → `middlewares/auth` → `modules/users`). Do not convert those to top-level requires.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -225,6 +233,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | be00-agent | BE-00 | Backend walking skeleton delivered; lint + 8 suites / 23 tests green; manual boot/health/404 verified. Ready queue now BE-01. |
 | 2026-12-14 | be01-agent | BE-01 | Audit module + immutable plugin delivered; lint + 10 suites / 38 tests green. Ready queue now BE-02. |
 | 2026-12-14 | be02-agent | BE-02 | Identity/catalog models + bcrypt-12 password helper + idempotent seed delivered; lint + 12 suites / 50 tests green. Ready queue now BE-03. |
+| 2026-12-14 | be03-agent | BE-03 | Auth (login/change-password/logout/me) + authenticate/requireRole + PATCH /users/me delivered; lint + 13 suites / 61 tests green. Ready queue now BE-04, BE-05, FE-01. |
 
 ---
 

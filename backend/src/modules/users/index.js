@@ -1,14 +1,33 @@
 /**
- * Users module public interface (BE-02).
+ * Users module public interface (BE-02/BE-03).
  *
- * Other modules import only this file (ADD D-10). HTTP routes for profile and
- * admin management belong to later tickets (BE-03/BE-04).
+ * Other modules import only this file (ADD D-10). Admin management routes are
+ * added by BE-04.
  */
-const { findById, findByEmail, findFirstAdmin, createUser } = require('./user.service');
-
-module.exports = {
+const {
+  normalizeEmail,
   findById,
   findByEmail,
   findFirstAdmin,
   createUser,
+  updateSelf,
+  recordLogin,
+  bumpTokenVersion,
+  setPassword,
+} = require('./user.service');
+const { toAuthUser } = require('./user.dto');
+const { router } = require('./user.routes');
+
+module.exports = {
+  normalizeEmail,
+  findById,
+  findByEmail,
+  findFirstAdmin,
+  createUser,
+  updateSelf,
+  recordLogin,
+  bumpTokenVersion,
+  setPassword,
+  toAuthUser,
+  router,
 };
