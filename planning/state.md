@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: wave3b-coordinator (merged BE-07 + FE-09)
+> **Last updated:** 2026-12-14 · by: fe03-agent (FE-03 delivered in its worktree)
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-08`, `BE-13`, `FE-02`, `FE-03`, `FE-10` (BE-07 and FE-09 are both DONE and merged; wave 3c is launching FE-02 ‖ FE-03 next).
+**Startable now:** `BE-08`, `BE-13`, `FE-02`, `FE-10` (FE-03 is DONE in its own worktree, pending the wave merge; FE-02 may still be IN_PROGRESS in its worktree).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -67,7 +67,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
-| FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
+| FE-03 | Committee dashboard | FE-01, BE-07 | DONE | fe03-agent | 2026-12-14 | 2026-12-14 | Committee queue + assigned route, KPI cards, server-side filters, masked complainant column; 15 new tests (22 suites / 103 total) + lint + build green |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
 | FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | TODO | | | | |
@@ -169,6 +169,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 21 suites / 88 tests green, Vite production build succeeds.
 - Surprises / things the next agent must know: `adminPanels.js` is a `.js` registry of `{path,label,element}` using `createElement` (no JSX in `.js`); FE-10/FE-11 replace their own stub entries there and never edit `AdminWorkspace.jsx`. `api/admin.api.js` also exports `listCommittees` (the catalog `GET /committees`) because the users table and committee multi-select need it inside FE-09's file scope; FE-10 may move it to `api/catalog.api.js`. The users table requests `limit=10`. Row actions are compact text buttons (Page 6 wireframe); the deactivate control carries the global `destructive-spacing` (16px).
 
+### FE-03 — Committee dashboard — DONE 2026-12-14 — fe03-agent
+- What was built: The committee queue at `/committee` and `/committee/assigned` (one `CommitteeDashboard` component; the route presets `assignedToMe`), with a committee-scoped title and switcher (only for members of >1 committee), the 4 KPI cards from `GET /tickets/summary`, server-side Status/Priority filters plus the All Cases | My Cases segment, and a 6-column paginated table whose complainant cell reads only `name` + `designation` (D-19).
+- Files/dirs created: `frontend/src/pages/committee/{CommitteeDashboard.jsx,CommitteeDashboard.module.css}`, `frontend/src/api/catalog.api.js`, `frontend/src/api/tickets.api.js`, `frontend/src/tests/committeeDashboard.test.jsx`. Edited `frontend/src/App.jsx` (only the two FE-03 routes).
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 22 suites / 103 tests green (15 new), Vite build succeeds.
+- Surprises / things the next agent must know: `api/tickets.api.js` is shared with FE-02 (`listTickets`, `getTicketSummary` added here) and `api/catalog.api.js` with FE-10 (`listCommittees`); keep both sides when merging. `admin.api.js` still has its own `listCommittees` (FE-09) for now. Urgent priority is signalled by crimson text in the Priority cell because the shared `DataTable` has no row-class hook.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -256,6 +262,13 @@ Parallelism guide (after the listed tickets are DONE):
 | `pages/admin/ResetPasswordDialog.jsx` | `{open, user, onClose, onDone(user)}` — temporary password, never echoed back. |
 | `pages/admin/UserStatusDialog.jsx` | `{open, user, onClose, onDone(updatedUser)}` — deactivate/reactivate confirmation with inline lockout errors. |
 
+**Committee dashboard (FE-03)** — all under `frontend/src/`.
+| Surface | Contract |
+|---|---|
+| `api/catalog.api.js` | `listCommittees(params?) → Committee[]` — `GET /committees` with `limit: 50` default (shared with FE-10). |
+| `api/tickets.api.js` | `listTickets(params) → {items: TicketListItem[], meta}`, `getTicketSummary(params) → Summary` (shared with FE-02, which adds the complainant endpoints). |
+| `pages/committee/CommitteeDashboard.jsx` | Route component for `/committee` (all cases) and `/committee/assigned` (`assignedToMe=true` preset); reads `user.committeeIds`, `GET /tickets/summary`, `GET /tickets`; no props. |
+
 ---
 
 ## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
@@ -297,6 +310,8 @@ Parallelism guide (after the listed tickets are DONE):
 - FE-09: `/admin/overview`, `/admin/categories` and `/admin/audit-logs` render registry stubs until FE-11/FE-10 deliver the real panels; the shell, routes and left-panel tabs are final.
 - FE-09: `api/admin.api.js` carries `listCommittees` (a catalog endpoint) to respect FE-09's file scope; FE-10 should move it to `api/catalog.api.js` when it adds the category calls.
 - FE-09: row action controls are compact text buttons (matching the Page 6 wireframe), not 44px controls; only primary CTAs use the shared 44px `Button`.
+- FE-03: urgent priority is signalled with crimson text on the Priority cell only; the shared `DataTable` (FE-00) exposes no row-level class hook, so a whole-row accent would require changing a primitive outside FE-03's file scope.
+- FE-03: `api/tickets.api.js` and `api/catalog.api.js` are shared surfaces. FE-03 added `listTickets`/`getTicketSummary` and `listCommittees`; the coordinator must keep both sides when merging with FE-02/FE-10. `admin.api.js` still duplicates `listCommittees` from FE-09.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -319,6 +334,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | be07-agent | BE-07 | Committee/ADMIN visibility, scope filters and D-19 identity masking delivered in isolated worktree; lint + 18 suites / 99 tests green (2 new suites / 13 new tests). BE-07 DONE → BE-08 and FE-03 unblocked. |
 | 2026-12-14 | fe09-agent | FE-09 | Admin workspace shell + panel registry + users CRUD delivered in isolated worktree; lint + 21 suites / 88 tests + build green. Ready queue now FE-10, BE-13, FE-02. |
 | 2026-12-14 | wave3b-coordinator | BE-07, FE-09 | Wave 3b merged from worktrees (`ticket/BE-07`, `ticket/FE-09`); ledger conflict resolved keeping both sides; exit gate re-ran full backend + frontend gates on master. Wave 3c (FE-02 ‖ FE-03) next. |
+| 2026-12-14 | fe03-agent | FE-03 | Committee dashboard (`/committee`, `/committee/assigned`) delivered in isolated worktree: scoped title/switcher, 4 KPI cards, server-side filters, masked complainant column, pagination; lint + 22 suites / 103 tests + build green. FE-03 DONE pending merge. |
 
 ---
 
