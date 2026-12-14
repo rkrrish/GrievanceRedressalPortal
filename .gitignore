@@ -1,9 +1,21 @@
 node_modules/
 dist/
+build/
+coverage/
+
+# Environment files & secrets (keep the example templates)
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+credentials*.json
+
 uploads/
 uploads-test/
-coverage/
 *.log
+.DS_Store
 .DS_store

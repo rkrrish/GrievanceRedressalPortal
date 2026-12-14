@@ -129,7 +129,7 @@ as `AppError(code)` for the central error middleware to serialize.
 ```bash
 cd backend
 npm run lint
-npm test                 # 30 suites: unit + integration + e2e
+npm test                 # 29 suites / 165 tests: unit + integration + e2e
 npm run test:coverage    # writes coverage/ (informational target: 80% on module services)
 ```
 
