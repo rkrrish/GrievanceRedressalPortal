@@ -11,15 +11,15 @@ STUDENT/FACULTY_STAFF see KPI cards and their grievances (Active | Resolved), an
 `api/tickets.api.js` (`list`, `summary`, `create`, `get` — used by later FE tickets too), `pages/complainant/ComplainantDashboard.jsx`, `pages/complainant/NewGrievancePage.jsx`, `hooks/usePaginatedQuery.js`, `api/catalog.api.js` (`categories`).
 
 ## Acceptance criteria
-- [ ] Dashboard (`/dashboard`): title "My Grievances" + one short subtitle; **4 KPI cards** — Total Submitted, Open / In Review (OPEN, UNDER_REVIEW, ASSIGNED, IN_PROGRESS, REOPENED), Awaiting Reply (WAITING_FOR_INFORMATION), Resolved (RESOLVED+CLOSED) — from `GET /tickets/summary`.
-- [ ] Segmented toggle Active | Resolved drives `scope` param; table ≤6 columns (Ticket ID, Subject, Category, Status, Updated, View); row/`>` opens `/tickets/:id`; pagination bar; empty/loading/error states.
-- [ ] `+ Submit New Grievance` primary 44px button top-right of header row.
-- [ ] New grievance form (`/tickets/new`, max-width 760px): Category (active categories), Priority (default = category default, shown "Medium (Default)" style), Subject (10–150) with counter, Description (20–5000) with counter; bottom-right Cancel + Submit (≥140×44). Client validation mirrors `03 §3.5`; server `details[]` mapped to field errors.
-- [ ] Choosing Ragging pre-selects Urgent and disables lower options (D-15).
-- [ ] On success ⇒ navigate to `/tickets/:id` with a success banner showing the ticket number.
-- [ ] Double-click on Submit sends one request (button disabled while pending).
-- [ ] RTL tests: KPI mapping, toggle → param, validation messages, submit success/error.
-- [ ] Page contains no more than one subtitle, no decorative badges/emoji.
+- [x] Dashboard (`/dashboard`): title "My Grievances" + one short subtitle; **4 KPI cards** — Total Submitted, Open / In Review (OPEN, UNDER_REVIEW, ASSIGNED, IN_PROGRESS, REOPENED), Awaiting Reply (WAITING_FOR_INFORMATION), Resolved (RESOLVED+CLOSED) — from `GET /tickets/summary`.
+- [x] Segmented toggle Active | Resolved drives `scope` param; table ≤6 columns (Ticket ID, Subject, Category, Status, Updated, View); row/`>` opens `/tickets/:id`; pagination bar; empty/loading/error states.
+- [x] `+ Submit New Grievance` primary 44px button top-right of header row.
+- [x] New grievance form (`/tickets/new`, max-width 760px): Category (active categories), Priority (default = category default, shown "Medium (Default)" style), Subject (10–150) with counter, Description (20–5000) with counter; bottom-right Cancel + Submit (≥140×44). Client validation mirrors `03 §3.5`; server `details[]` mapped to field errors.
+- [x] Choosing Ragging pre-selects Urgent and disables lower options (D-15).
+- [x] On success ⇒ navigate to `/tickets/:id` with a success banner showing the ticket number.
+- [x] Double-click on Submit sends one request (button disabled while pending).
+- [x] RTL tests: KPI mapping, toggle → param, validation messages, submit success/error.
+- [x] Page contains no more than one subtitle, no decorative badges/emoji.
 
 ## Files touched
 `frontend/src/{api,hooks,pages/complainant,App.jsx (route wiring only)}`.

@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-08`, `BE-13`, `FE-02`, `FE-03`, `FE-10` (BE-07 and FE-09 are both DONE and merged; wave 3c is launching FE-02 ‖ FE-03 next).
+**Startable now:** `BE-08`, `BE-13`, `FE-03`, `FE-10` (FE-02 is DONE; FE-03 runs in parallel in its own worktree).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -66,7 +66,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
-| FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
+| FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | DONE | fe02-agent | 2026-12-14 | 2026-12-14 | Dashboard KPIs + Active/Resolved table + submit form; 2 new suites / 18 tests, full suite 23/106 + lint + build green |
 | FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
 | FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
@@ -169,9 +169,13 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 21 suites / 88 tests green, Vite production build succeeds.
 - Surprises / things the next agent must know: `adminPanels.js` is a `.js` registry of `{path,label,element}` using `createElement` (no JSX in `.js`); FE-10/FE-11 replace their own stub entries there and never edit `AdminWorkspace.jsx`. `api/admin.api.js` also exports `listCommittees` (the catalog `GET /committees`) because the users table and committee multi-select need it inside FE-09's file scope; FE-10 may move it to `api/catalog.api.js`. The users table requests `limit=10`. Row actions are compact text buttons (Page 6 wireframe); the deactivate control carries the global `destructive-spacing` (16px).
 
----
+### FE-02 — Complainant dashboard & submit grievance — DONE 2026-12-14 — fe02-agent
+- What was built: The complainant dashboard (`/dashboard`) with four KPI cards driven by `GET /tickets/summary` and an Active | Resolved segmented filter over the paginated own-ticket table (6 columns, View link, pagination, empty/loading/error+retry states), plus the new-grievance form (`/tickets/new`) with category-driven priority defaults, D-15 Ragging → URGENT lock, live counters, client validation mirroring 03 §3.5, server `details[]` → field errors, single-flight submit, and success navigation carrying a flash banner.
+- Files/dirs created: `frontend/src/api/{tickets.api.js,catalog.api.js}`; `frontend/src/hooks/usePaginatedQuery.js`; `frontend/src/pages/complainant/{ComplainantDashboard.jsx,ComplainantDashboard.module.css,NewGrievancePage.jsx,NewGrievancePage.module.css}`; `frontend/src/tests/{complainantDashboard.test.jsx,newGrievancePage.test.jsx}`. Edited `frontend/src/App.jsx` (route wiring only: the two FE-02 `ComingSoon` stubs) and `frontend/src/tests/appRoutes.test.jsx` (mocked `api/tickets.api` and replaced the now-stale "Coming in FE-02." assertion).
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 23 suites / 106 tests green, Vite production build succeeds.
+- Surprises / things the next agent must know: the success banner is passed as `location.state.flash = { variant: 'success', message: 'Grievance GRV-… submitted successfully.' }` because `/tickets/:ticketId` is still FE-04's stub; FE-04 must render that flash. `usePaginatedQuery(queryFn, params)` resets to page 1 when `params` change and ignores stale responses, so FE-03/FE-04 can reuse it. The priority select disables every option below the category default (not just for Ragging) to mirror D-15's silent raise; Ragging (committee `COMM_RAG`) always preselects URGENT.
 
-## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
+---  *(public surfaces as actually built — update on every change)*
 ### Backend module interfaces (`modules/<m>/index.js`)
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
@@ -256,6 +260,15 @@ Parallelism guide (after the listed tickets are DONE):
 | `pages/admin/ResetPasswordDialog.jsx` | `{open, user, onClose, onDone(user)}` — temporary password, never echoed back. |
 | `pages/admin/UserStatusDialog.jsx` | `{open, user, onClose, onDone(updatedUser)}` — deactivate/reactivate confirmation with inline lockout errors. |
 
+**Complainant dashboard & ticket data (FE-02)** — all under `frontend/src/`.
+| Surface | Contract |
+|---|---|
+| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail` (named exports + default object). |
+| `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`). |
+| `hooks/usePaginatedQuery.js` | `usePaginatedQuery(queryFn, params?, {enabled?, initialPage?}?) → {items, meta, page, setPage, loading, error, reload}`; resets to page 1 when `params` change and ignores stale responses. |
+| `pages/complainant/ComplainantDashboard.jsx` | Route element for `/dashboard` (complainant roles): 4 KPI cards from `/tickets/summary` + Active/Resolved paginated table. |
+| `pages/complainant/NewGrievancePage.jsx` | Route element for `/tickets/new` (complainant roles): validated submit form; on success navigates to `/tickets/:id` with `state.flash = {variant, message}`. |
+
 ---
 
 ## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
@@ -297,6 +310,9 @@ Parallelism guide (after the listed tickets are DONE):
 - FE-09: `/admin/overview`, `/admin/categories` and `/admin/audit-logs` render registry stubs until FE-11/FE-10 deliver the real panels; the shell, routes and left-panel tabs are final.
 - FE-09: `api/admin.api.js` carries `listCommittees` (a catalog endpoint) to respect FE-09's file scope; FE-10 should move it to `api/catalog.api.js` when it adds the category calls.
 - FE-09: row action controls are compact text buttons (matching the Page 6 wireframe), not 44px controls; only primary CTAs use the shared 44px `Button`.
+- FE-02: `/tickets/:ticketId` is still the FE-04 `ComingSoon` stub, so the post-submit success banner is only carried in router state (`location.state.flash = { variant: 'success', message: 'Grievance GRV-… submitted successfully.' }`); FE-04 must render it.
+- FE-02: the Page 2 wireframe offers "row click / `>` link"; only the `>` View link is implemented because the shared `DataTable` primitive has no row-click contract and was outside FE-02's file scope.
+- FE-02: `frontend/src/tests/appRoutes.test.jsx` now mocks `api/tickets.api` for the real `/dashboard` route; FE-03 will likely edit the same shared test for `/committee` (resolve by keeping both mock blocks and route assertions).
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -319,6 +335,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | be07-agent | BE-07 | Committee/ADMIN visibility, scope filters and D-19 identity masking delivered in isolated worktree; lint + 18 suites / 99 tests green (2 new suites / 13 new tests). BE-07 DONE → BE-08 and FE-03 unblocked. |
 | 2026-12-14 | fe09-agent | FE-09 | Admin workspace shell + panel registry + users CRUD delivered in isolated worktree; lint + 21 suites / 88 tests + build green. Ready queue now FE-10, BE-13, FE-02. |
 | 2026-12-14 | wave3b-coordinator | BE-07, FE-09 | Wave 3b merged from worktrees (`ticket/BE-07`, `ticket/FE-09`); ledger conflict resolved keeping both sides; exit gate re-ran full backend + frontend gates on master. Wave 3c (FE-02 ‖ FE-03) next. |
+| 2026-12-14 | fe02-agent | FE-02 | Complainant dashboard + new-grievance form delivered in isolated worktree; lint + 23 suites / 106 tests + build green; FE-02 DONE. |
 
 ---
 
