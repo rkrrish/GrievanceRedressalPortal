@@ -1,0 +1,63 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.pageHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.committeePicker {
+  min-width: 260px;
+}
+
+.kpiSection {
+  width: 100%;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.caseSwitch {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ticketLink {
+  font-weight: var(--text-button-weight);
+}
+
+.urgent {
+  color: var(--color-crimson-accent);
+  font-weight: var(--text-button-weight);
+}
+
+@media (max-width: 720px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .committeePicker {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .caseSwitch {
+    justify-content: flex-start;
+  }
+}

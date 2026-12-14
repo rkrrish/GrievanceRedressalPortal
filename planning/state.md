@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: wave3b-coordinator (merged BE-07 + FE-09)
+> **Last updated:** 2026-12-14 · by: wave3c-coordinator (merged FE-02 + FE-03)
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-08`, `BE-13`, `FE-03`, `FE-10` (FE-02 is DONE; FE-03 runs in parallel in its own worktree).
+**Startable now:** `BE-08`, `BE-13`, `FE-10` (FE-02 and FE-03 are both DONE and merged).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -67,7 +67,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | DONE | fe02-agent | 2026-12-14 | 2026-12-14 | Dashboard KPIs + Active/Resolved table + submit form; 2 new suites / 18 tests, full suite 23/106 + lint + build green |
-| FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
+| FE-03 | Committee dashboard | FE-01, BE-07 | DONE | fe03-agent | 2026-12-14 | 2026-12-14 | Committee queue + assigned route, KPI cards, server-side filters, masked complainant column; 15 new tests (22 suites / 103 total) + lint + build green |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
 | FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | TODO | | | | |
@@ -175,7 +175,15 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 23 suites / 106 tests green, Vite production build succeeds.
 - Surprises / things the next agent must know: the success banner is passed as `location.state.flash = { variant: 'success', message: 'Grievance GRV-… submitted successfully.' }` because `/tickets/:ticketId` is still FE-04's stub; FE-04 must render that flash. `usePaginatedQuery(queryFn, params)` resets to page 1 when `params` change and ignores stale responses, so FE-03/FE-04 can reuse it. The priority select disables every option below the category default (not just for Ragging) to mirror D-15's silent raise; Ragging (committee `COMM_RAG`) always preselects URGENT.
 
----  *(public surfaces as actually built — update on every change)*
+### FE-03 — Committee dashboard — DONE 2026-12-14 — fe03-agent
+- What was built: The committee queue at `/committee` and `/committee/assigned` (one `CommitteeDashboard` component; the route presets `assignedToMe`), with a committee-scoped title and switcher (only for members of >1 committee), the 4 KPI cards from `GET /tickets/summary`, server-side Status/Priority filters plus the All Cases | My Cases segment, and a 6-column paginated table whose complainant cell reads only `name` + `designation` (D-19).
+- Files/dirs created: `frontend/src/pages/committee/{CommitteeDashboard.jsx,CommitteeDashboard.module.css}`, `frontend/src/api/catalog.api.js`, `frontend/src/api/tickets.api.js`, `frontend/src/tests/committeeDashboard.test.jsx`. Edited `frontend/src/App.jsx` (only the two FE-03 routes).
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 22 suites / 103 tests green (15 new), Vite build succeeds.
+- Surprises / things the next agent must know: `api/tickets.api.js` is shared with FE-02 (`listTickets`, `getTicketSummary` added here) and `api/catalog.api.js` with FE-10 (`listCommittees`); keep both sides when merging. `admin.api.js` still has its own `listCommittees` (FE-09) for now. Urgent priority is signalled by crimson text in the Priority cell because the shared `DataTable` has no row-class hook.
+
+---
+
+## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
 ### Backend module interfaces (`modules/<m>/index.js`)
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
@@ -260,14 +268,15 @@ Parallelism guide (after the listed tickets are DONE):
 | `pages/admin/ResetPasswordDialog.jsx` | `{open, user, onClose, onDone(user)}` — temporary password, never echoed back. |
 | `pages/admin/UserStatusDialog.jsx` | `{open, user, onClose, onDone(updatedUser)}` — deactivate/reactivate confirmation with inline lockout errors. |
 
-**Complainant dashboard & ticket data (FE-02)** — all under `frontend/src/`.
+**Complainant & committee ticket data (FE-02/FE-03)** — all under `frontend/src/`.
 | Surface | Contract |
 |---|---|
-| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail` (named exports + default object). |
-| `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`). |
+| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail` (named exports + default object; shared by complainant and committee pages). |
+| `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`); `listCommittees(params?) → Committee[]` — GET `/committees` with `limit: 50` default (shared with FE-10). |
 | `hooks/usePaginatedQuery.js` | `usePaginatedQuery(queryFn, params?, {enabled?, initialPage?}?) → {items, meta, page, setPage, loading, error, reload}`; resets to page 1 when `params` change and ignores stale responses. |
 | `pages/complainant/ComplainantDashboard.jsx` | Route element for `/dashboard` (complainant roles): 4 KPI cards from `/tickets/summary` + Active/Resolved paginated table. |
 | `pages/complainant/NewGrievancePage.jsx` | Route element for `/tickets/new` (complainant roles): validated submit form; on success navigates to `/tickets/:id` with `state.flash = {variant, message}`. |
+| `pages/committee/CommitteeDashboard.jsx` | Route component for `/committee` (all cases) and `/committee/assigned` (`assignedToMe=true` preset); reads `user.committeeIds`, `GET /tickets/summary`, `GET /tickets`; no props. |
 
 ---
 
@@ -312,7 +321,8 @@ Parallelism guide (after the listed tickets are DONE):
 - FE-09: row action controls are compact text buttons (matching the Page 6 wireframe), not 44px controls; only primary CTAs use the shared 44px `Button`.
 - FE-02: `/tickets/:ticketId` is still the FE-04 `ComingSoon` stub, so the post-submit success banner is only carried in router state (`location.state.flash = { variant: 'success', message: 'Grievance GRV-… submitted successfully.' }`); FE-04 must render it.
 - FE-02: the Page 2 wireframe offers "row click / `>` link"; only the `>` View link is implemented because the shared `DataTable` primitive has no row-click contract and was outside FE-02's file scope.
-- FE-02: `frontend/src/tests/appRoutes.test.jsx` now mocks `api/tickets.api` for the real `/dashboard` route; FE-03 will likely edit the same shared test for `/committee` (resolve by keeping both mock blocks and route assertions).
+- FE-03: urgent priority is signalled with crimson text on the Priority cell only; the shared `DataTable` (FE-00) exposes no row-level class hook, so a whole-row accent would require changing a primitive outside FE-03's file scope.
+- FE-02/FE-03 merge: `api/tickets.api.js` and `api/catalog.api.js` were shared surfaces. The wave 3c coordinator unified the ticket API on FE-02's names (`list`, `summary`, `create`, `get`) and updated FE-03's page/tests; `catalog.api.js` exports both `categories` and `listCommittees`. `admin.api.js` still duplicates `listCommittees` from FE-09 until FE-10.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -336,6 +346,8 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe09-agent | FE-09 | Admin workspace shell + panel registry + users CRUD delivered in isolated worktree; lint + 21 suites / 88 tests + build green. Ready queue now FE-10, BE-13, FE-02. |
 | 2026-12-14 | wave3b-coordinator | BE-07, FE-09 | Wave 3b merged from worktrees (`ticket/BE-07`, `ticket/FE-09`); ledger conflict resolved keeping both sides; exit gate re-ran full backend + frontend gates on master. Wave 3c (FE-02 ‖ FE-03) next. |
 | 2026-12-14 | fe02-agent | FE-02 | Complainant dashboard + new-grievance form delivered in isolated worktree; lint + 23 suites / 106 tests + build green; FE-02 DONE. |
+| 2026-12-14 | fe03-agent | FE-03 | Committee dashboard (`/committee`, `/committee/assigned`) delivered in isolated worktree: scoped title/switcher, 4 KPI cards, server-side filters, masked complainant column, pagination; lint + 22 suites / 103 tests + build green. FE-03 DONE pending merge. |
+| 2026-12-14 | wave3c-coordinator | FE-02, FE-03 | Wave 3c merged from worktrees (`ticket/FE-02`, `ticket/FE-03`); shared `tickets.api.js`/`catalog.api.js`/`state.md` conflicts resolved keeping both capabilities; exit gate re-ran full frontend lint + tests + build on master. Wave 3 complete. |
 
 ---
 

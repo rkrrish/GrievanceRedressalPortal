@@ -11,14 +11,14 @@ Committee members see their scoped queue ("Committee Queue" and "Assigned to Me"
 `pages/committee/CommitteeDashboard.jsx` (single component; props/route decide `assignedToMe`: `/committee` all, `/committee/assigned` preset), committee switcher for users with >1 committee (uses `committeeId` param, names from `AuthUser.committeeIds` ↔ `GET /committees`), `api/catalog.api.js` additions (`committees`).
 
 ## Acceptance criteria
-- [ ] Title "Committee Redressal Queue — <Committee name>" + one subtitle; committee dropdown only when >1 committee.
-- [ ] 4 KPI cards: Unassigned, In Progress (ASSIGNED+IN_PROGRESS), Waiting on User, Resolved — from `/tickets/summary?committeeId=`.
-- [ ] Filters: Status, Priority, and segmented `All Cases | My Cases` (mirrors the two routes); filter changes call the API (server-side) and reset to page 1.
-- [ ] Table ≤6 columns: Ticket ID, Subject, Complainant, Priority, Status, Updated (+ row link). Complainant cell renders exactly `name (designation)` from the DTO; the component never reads `email/phone/...` (test: a COMMITTEE_STUDENT mock payload with extra fields ⇒ nothing extra rendered).
-- [ ] `COMMITTEE_FACULTY` sees the same columns (identity details live on the detail page).
-- [ ] Urgent priority rows use the crimson accent text (no emoji/pills).
-- [ ] Empty, loading, error states; pagination.
-- [ ] RTL tests: both routes, filters → query params, masked rendering, multi-committee switch.
+- [x] Title "Committee Redressal Queue — <Committee name>" + one subtitle; committee dropdown only when >1 committee.
+- [x] 4 KPI cards: Unassigned, In Progress (ASSIGNED+IN_PROGRESS), Waiting on User, Resolved — from `/tickets/summary?committeeId=`.
+- [x] Filters: Status, Priority, and segmented `All Cases | My Cases` (mirrors the two routes); filter changes call the API (server-side) and reset to page 1.
+- [x] Table ≤6 columns: Ticket ID, Subject, Complainant, Priority, Status, Updated (+ row link). Complainant cell renders exactly `name (designation)` from the DTO; the component never reads `email/phone/...` (test: a COMMITTEE_STUDENT mock payload with extra fields ⇒ nothing extra rendered).
+- [x] `COMMITTEE_FACULTY` sees the same columns (identity details live on the detail page).
+- [x] Urgent priority rows use the crimson accent text (no emoji/pills).
+- [x] Empty, loading, error states; pagination.
+- [x] RTL tests: both routes, filters → query params, masked rendering, multi-committee switch.
 
 ## Files touched
 `frontend/src/{pages/committee,api/catalog.api.js,App.jsx (route wiring)}`.

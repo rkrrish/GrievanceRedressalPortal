@@ -1,10 +1,10 @@
 import axiosClient, { unwrapData, unwrapList } from './axiosClient';
 
 /**
- * Grievance/ticket resource wrappers (FE-02). Uses the shared axios client
- * only; pages never import axios (Addendum D-11). Response shapes follow
- * Addendum D.1 (`TicketListItem`, `TicketDetail`, `Summary`) and the BE-06
- * endpoints. Later frontend tickets reuse these four calls.
+ * Grievance/ticket resource wrappers (FE-02/FE-03). Uses the shared axios
+ * client only; pages never import axios (Addendum D-11). Response shapes
+ * follow Addendum D.1 (`TicketListItem`, `TicketDetail`, `Summary`) and the
+ * BE-06+ endpoints. Later frontend tickets reuse these calls.
  */
 
 /** GET /tickets → { items: TicketListItem[], meta: { page, limit, total, totalPages } } */

@@ -14,6 +14,7 @@ import ComplainantDashboard from './pages/complainant/ComplainantDashboard';
 import NewGrievancePage from './pages/complainant/NewGrievancePage';
 import AdminWorkspace from './pages/admin/AdminWorkspace';
 import { ADMIN_PANELS } from './pages/admin/adminPanels';
+import CommitteeDashboard from './pages/committee/CommitteeDashboard';
 
 const GALLERY_ENABLED = import.meta.env.DEV;
 const GALLERY_USER = { name: 'Gallery User', role: ROLES.STUDENT };
@@ -88,8 +89,8 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={COMMITTEE_ROLES} />}>
-            <Route path="/committee" element={<ComingSoon title="Committee Queue" ticket="FE-03" />} />
-            <Route path="/committee/assigned" element={<ComingSoon title="Assigned to Me" ticket="FE-03" />} />
+            <Route path="/committee" element={<CommitteeDashboard />} />
+            <Route path="/committee/assigned" element={<CommitteeDashboard />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
