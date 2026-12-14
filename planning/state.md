@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: be06-agent
+> **Last updated:** 2026-12-14 · by: be07-agent
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `FE-09`, `BE-13`, `FE-02` (BE-06 delivered; BE-04 is also DONE so BE-13 is unblocked).
+**Startable now:** `FE-09`, `BE-13`, `FE-02`; BE-07 is delivered, so `BE-08` and `FE-03` are unblocked once `ticket/BE-07` is merged.
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -56,7 +56,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-04 | Admin user management | BE-03 | DONE | be04-agent | 2026-12-14 | 2026-12-14 | Admin-only user CRUD/search/reset; 1 new suite / 9 tests, full suite 14/70 green |
 | BE-05 | Catalog API & committee members | BE-03 | DONE | be05-agent | 2026-12-14 | 2026-12-14 | Catalog routes + committee members; 1 new suite / 7 tests, full suite 14/68 green |
 | BE-06 | Grievance submission & complainant views | BE-03, BE-05 | DONE | be06-agent | 2026-12-14 | 2026-12-14 | Tickets module + Ticket/Counter/TicketStatusHistory; 1 new suite / 9 tests, full suite 16/86 green |
-| BE-07 | Committee/admin visibility & identity masking | BE-06 | TODO | | | | |
+| BE-07 | Committee/admin visibility & identity masking | BE-06 | DONE | be07-agent | 2026-12-14 | 2026-12-14 | Committee/ADMIN scopes + D-19 masking; 2 new suites / 13 tests, full suite 18/99 green |
 | BE-08 | Workflow engine: FSM, history, auto-close | BE-07 | TODO | | | | |
 | BE-09 | Assignment & priority | BE-08 | TODO | | | | |
 | BE-10 | Feedback | BE-08 | TODO | | | | |
@@ -157,6 +157,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd backend && npm run lint && npm test` — lint clean, 16 suites / 86 tests green (1 new suite / 9 tests).
 - Surprises / things the next agent must know: BE-06 deliberately rejects every non-complainant read with `403 RBAC_FORBIDDEN`; BE-07 must extend `ticket.access.js` (`buildScopeFilter` + `loadTicketForUser`) before committee/admin list/detail work. `ticket.service` calls `autoClose.autoCloseExpired(...)` through the module object (not a destructured binding) so BE-08 can fill the stub and tests can spy on it. `createTicketAs(user, overrides)` in `tests/helpers/tickets.js` returns a populated ticket document and is the fixture for BE-07+.
 
+### BE-07 — Committee/admin visibility & identity masking — DONE 2026-12-14 — be07-agent
+- What was built: Role-scoped ticket reads in the `tickets` module — committee members list/detail/summary across their `committeeIds` (with `committeeId` narrowing rejected with `403` outside scope), ADMIN metadata-only list plus `403` on detail/summary, `assignedToMe=true`, and the central `actor.dto.js` (`toActor`/`maskActor`) applying D-19 masking (no user id or contact fields) for `COMMITTEE_STUDENT` on complainant, assignee and resolution actors. `COMMITTEE_FACULTY` gets the full complainant profile; the list batch-loads profiles via the new `users.findPublicProfiles(ids)`.
+- Files/dirs created: `backend/src/modules/tickets/actor.dto.js`; `backend/tests/integration/ticket-visibility.test.js`; `backend/tests/unit/actor-dto.test.js`. Changed: `backend/src/modules/tickets/{ticket.access,ticket.service,ticket.dto,ticket.controller,ticket.schemas,index}.js`; `backend/src/modules/users/{user.service,index}.js`.
+- Commands to verify: `cd backend && npm run lint && npm test` — lint clean, 18 suites / 99 tests green (2 new suites / 13 tests).
+- Surprises / things the next agent must know: `loadTicketForUser` now allows committee members in scope and still rejects ADMIN with `403` (existing ticket) / `404` (unknown id). `buildScopeFilter` returns `{}` for ADMIN **only** for the metadata list; `summary()` rejects ADMIN before using it. `assignedToMe` is parsed to a boolean by the list schema and ignored for non-committee roles. The controller (not the service) chooses `toAdminTicketListItem` vs the viewer-aware `toTicketListItem`/`toTicketDetail`. `toActor`/`maskActor` moved to `actor.dto.js` and are re-exported through `tickets/index.js` for BE-08/BE-11 history and message actors.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -164,10 +170,10 @@ Parallelism guide (after the listed tickets are DONE):
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
 | audit | `record({actor,actorRole,action,targetType,targetId,before,after,metadata,req})→Promise<void>`, `query(filters,{page,limit,skip})→{items,total}`, `streamForExport(filters,cap=10000)→AsyncGenerator` | BE-01 | all (record), BE-13 (query/export) |
-| users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `listCommitteeMembers(committeeId)→Promise<CommitteeMember[]>` (active `COMMITTEE_STUDENT\|COMMITTEE_FACULTY` in that committee; DTO has no email), `toAuthUser(user)`, `toAdminUser(user)`, `toCommitteeMember(user)`, `router` (`PATCH /me`), `adminRouter` (ADMIN-only: `GET/POST /admin/users`, `PATCH /admin/users/:userId`, `POST /admin/users/:userId/reset-password`) | BE-02/03/04/05 | seed, auth, catalog (members), admin routes; BE-09 assignment validation |
+| users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `listCommitteeMembers(committeeId)→Promise<CommitteeMember[]>` (active `COMMITTEE_STUDENT\|COMMITTEE_FACULTY` in that committee; DTO has no email), `findPublicProfiles(ids)→Promise<Map<id,{id,name,designation,role,email,phone,department,institutionalId}>>` (BE-07 batch lookup; never returns `passwordHash`), `toAuthUser(user)`, `toAdminUser(user)`, `toCommitteeMember(user)`, `router` (`PATCH /me`), `adminRouter` (ADMIN-only: `GET/POST /admin/users`, `PATCH /admin/users/:userId`, `POST /admin/users/:userId/reset-password`) | BE-02/03/04/05/07 | seed, auth, catalog (members), tickets (public profiles), admin routes; BE-09 assignment validation |
 | catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees(filter?)`, `findCategoryByName`, `listCategories(filter?)`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})`, `router` (`GET /committees`, `GET /committees/:committeeId/members`, `GET /categories`, `POST /categories`, `PATCH /categories/:categoryId`), `resolveCategoryForTicket(categoryId)→{category,committee}` (throws `CATEGORY_INACTIVE`/`RESOURCE_NOT_FOUND`), `getCommitteeRefs(ids)→Map<string,{id,code,name}>` | BE-02/05 | seed; tickets (BE-06+); FE-02/FE-07/FE-10 |
 | auth | `router` (`POST /login`, `POST /change-password`, `POST /logout`, `GET /me`), `authenticate`, `requireRole`, `verifyAccessToken(token)` | BE-03 | all protected routes; FE-01 |
-| tickets | `router` (`POST /tickets`, `GET /tickets`, `GET /tickets/summary`, `GET /tickets/:ticketId`), `create({user,subject,description,categoryId,priority,requestId?})→populated ticket`, `list(user,filters,{skip,limit})→{items,total}`, `getById(user,ticketId)→populated ticket`, `summary(user,{committeeId?})→Summary`, `autoCloseExpired(filter)→Promise<number>` (no-op stub until BE-08), `loadTicketForUser(user,ticketId)→populated ticket` (complainant scope; BE-07 extends), DTO builders `toActor`, `toComplainant`, `toTicketListItem`, `toTicketDetail` | BE-06 | routes; BE-07…BE-13, FE-02 |
+| tickets | `router` (`POST /tickets`, `GET /tickets`, `GET /tickets/summary`, `GET /tickets/:ticketId`), `create({user,subject,description,categoryId,priority,requestId?})→populated ticket`, `list(user,filters,{skip,limit})→{items,total}` (complainant own-scope; committee `committeeId $in user.committeeIds` + `assignedToMe`; ADMIN metadata rows), `getById(user,ticketId)→populated ticket` (complainant/committee scopes; ADMIN 403), `summary(user,{committeeId?})→Summary` (complainant/committee; ADMIN 403), `autoCloseExpired(filter)→Promise<number>` (no-op stub until BE-08), `loadTicketForUser(user,ticketId)→populated ticket` (own / committee scope, 404 unknown, 403 out-of-scope), DTO builders `maskActor`, `toActor(user,{viewerRole?})`, `toComplainant`, `toAdminTicketListItem`, `toTicketListItem(ticket,{viewerRole?})`, `toTicketDetail(ticket,{viewerRole?})` | BE-06/07 | routes; BE-08…BE-13, FE-02 |
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
 | reporting | *(planned)* `router` | BE-13 | — |
 ### Shared helpers / test helpers
@@ -264,9 +270,13 @@ Parallelism guide (after the listed tickets are DONE):
 - BE-05: `GET /committees/:committeeId/members` deliberately returns all matching members (see §6 row 4); FE-07 can render it directly. Committee-scope enforcement lives in `catalog.service.listCommitteeMembersForActor` (route `requireRole` only covers ADMIN/COMMITTEE_FACULTY): ADMIN any committee, COMMITTEE_FACULTY only own `committeeIds`, all other roles 403.
 - FE-01: `ComingSoon` stubs remain in `App.jsx` for `/dashboard`, `/tickets/new`, `/committee`, `/committee/assigned`, `/tickets/:ticketId` and `/admin/*`; FE-02…FE-11 must replace them with the real pages.
 - FE-01: `/change-password` is reachable by URL for any authenticated user (not linked in the nav) so users can rotate a password voluntarily; the forced-change gate still traps everyone whose `mustChangePassword` is true. The axios password-change handler only flips `mustChangePassword` in AuthContext; a page rendered outside `ProtectedRoute` would not redirect automatically.
-- BE-06: committee and ADMIN callers get `403 RBAC_FORBIDDEN` from `GET /tickets`, `GET /tickets/:id` and `GET /tickets/summary` until BE-07. This is deliberate (no cross-scope leak) but means the ADMIN metadata-only list (D-12) is not available yet; BE-07 extends `ticket.access.js` rather than the routes. `POST /tickets` remains complainant-only by route.
+- BE-06: committee and ADMIN callers get `403 RBAC_FORBIDDEN` from `GET /tickets`, `GET /tickets/:id` and `GET /tickets/summary` until BE-07. This is deliberate (no cross-scope leak) but means the ADMIN metadata-only list (D-12) is not available yet; BE-07 extends `ticket.access.js` rather than the routes. `POST /tickets` remains complainant-only by route. **Resolved by BE-07** (committee scopes + ADMIN metadata list delivered).
 - BE-06: `GET /tickets` filter validation rejects unknown `status`/`priority` CSV values with `400 VALIDATION_ERROR`; sending both `status` and `scope` is allowed and intersected (empty intersection returns an empty page, not a 400). `categoryId`/`committeeId` are optional narrowing filters for complainants.
 - BE-06: `TicketStatusHistory.fromStatus` uses the status enum with a `null` default; Mongoose skips enum validation for null, so system rows (`changedById: null`) remain valid (D-06). `autoCloseExpired` returns `0` and writes nothing until BE-08.
+- BE-07: the ADMIN list item follows D.1 exactly and has no `lastActivityAt` (sorting still uses it server-side); FE-09 should render `updatedAt` for the "Updated" column.
+- BE-07: `assignedToMe` is parsed to a boolean but ignored for non-committee roles (D.2 annotates it as committee-only) rather than rejected; committee callers may combine it with every other filter.
+- BE-07: committee list complainant blocks are batch-loaded after the page query via `users.findPublicProfiles`; a requester that no longer exists yields no `complainant` block instead of a raw id. Detail populates `requesterId` directly.
+- BE-07: `GET /tickets/:id` for ADMIN returns `404 RESOURCE_NOT_FOUND` for an unknown id but `403 RBAC_FORBIDDEN` for an existing one (D-12 ordering: existence first, then scope).
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -286,6 +296,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe01-agent | FE-01 | Auth UI, route guards and profile delivered in isolated worktree; lint + 19 suites / 73 tests + build green; FE-01 DONE. |
 | 2026-12-14 | wave2-coordinator | BE-04, BE-05, FE-01 | Wave 2 merged from worktrees (`ticket/BE-04`, `ticket/BE-05`, `ticket/FE-01`); users/routes merge conflicts resolved keeping both sides; ledger reconciled. Ready queue now BE-06, FE-09. |
 | 2026-12-14 | be06-agent | BE-06 | Tickets module (models, create/list/detail/summary, DTOs, access gate, no-op auto-close hook) delivered; lint + 16 suites / 86 tests green. Ready queue now FE-09, BE-13, FE-02. |
+| 2026-12-14 | be07-agent | BE-07 | Committee/ADMIN visibility, scope filters and D-19 identity masking delivered in isolated worktree; lint + 18 suites / 99 tests green (2 new suites / 13 new tests). BE-07 DONE → BE-08 and FE-03 unblocked. |
 
 ---
 

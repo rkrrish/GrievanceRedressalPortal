@@ -1,24 +1,17 @@
 /**
- * Ticket response DTO builders (ADD D.1, BE-06 own-view subset).
+ * Ticket response DTO builders (ADD D.1, BE-06 own view + BE-07 role variants).
  *
- * Only complainant/own views are built by this ticket: the `complainant` block
- * is omitted for the requester, `attachments` is always `[]` until BE-12 and
- * the `actions` block arrives with BE-08. D-19 masking (committee callers) is
- * BE-07's job; the optional flags below keep the builders ready for it.
+ * `viewerRole` drives both complainant visibility and actor masking:
+ * - complainants (STUDENT/FACULTY_STAFF): `complainant` omitted (own view);
+ * - COMMITTEE_STUDENT: `complainant { name, designation }`, actors masked (D-19);
+ * - COMMITTEE_FACULTY: full complainant profile, actors with ids;
+ * - ADMIN: metadata-only list items built by `toAdminTicketListItem` (D-12).
+ *
+ * `attachments` stays `[]` until BE-12 and `actions` arrives with BE-08.
  */
 
-function toPlain(value) {
-  if (value && typeof value.toObject === 'function') {
-    return value.toObject();
-  }
-  return value || null;
-}
-
-function asId(value) {
-  if (value == null) return null;
-  if (typeof value === 'object') return String(value._id ?? value.id);
-  return String(value);
-}
+const { ROLES } = require('../../constants/roles');
+const { asId, toPlain, toActor } = require('./actor.dto');
 
 function isoTimestamp(value) {
   if (!value) return null;
@@ -26,34 +19,10 @@ function isoTimestamp(value) {
 }
 
 /**
- * Map a user document to the ADD D.1 `Actor` DTO.
- *
- * Returns null for a missing actor or an unpopulated ObjectId (the callers
- * always populate actors, so a bare id means "no actor to render").
- *
- * @param {object|null} user
- * @returns {{id: string, name: string, designation: string, role: string}|null}
- */
-function toActor(user) {
-  const raw = toPlain(user);
-  if (!raw || typeof raw !== 'object' || !raw.name) return null;
-
-  return {
-    id: asId(raw),
-    name: raw.name,
-    designation: raw.designation,
-    role: raw.role,
-  };
-}
-
-/**
  * Map a requester document to the `complainant` block.
  *
- * Own views omit it entirely; `includeProfile` produces the D.1
- * COMMITTEE_FACULTY shape and stays unused until BE-07.
- *
- * @param {object|null} user populated requester
- * @param {{includeProfile?: boolean}} [options]
+ * @param {object|null} user populated requester (or a public profile object)
+ * @param {{includeProfile?: boolean}} [options] full D.1 profile for COMMITTEE_FACULTY
  * @returns {object|null}
  */
 function toComplainant(user, { includeProfile = false } = {}) {
@@ -71,6 +40,24 @@ function toComplainant(user, { includeProfile = false } = {}) {
   }
 
   return dto;
+}
+
+/**
+ * Role-driven complainant block (D-19): masked for COMMITTEE_STUDENT, full
+ * profile for COMMITTEE_FACULTY, omitted for complainants and ADMIN.
+ *
+ * @param {object|null} user populated requester or public profile
+ * @param {string} [viewerRole]
+ * @returns {object|undefined}
+ */
+function toComplainantForViewer(user, viewerRole) {
+  if (viewerRole === ROLES.COMMITTEE_STUDENT) {
+    return toComplainant(user);
+  }
+  if (viewerRole === ROLES.COMMITTEE_FACULTY) {
+    return toComplainant(user, { includeProfile: true });
+  }
+  return undefined;
 }
 
 function toCategoryRef(category) {
@@ -106,10 +93,10 @@ function toCommitteeRef(committee) {
  * Map a populated ticket document to the ADD D.1 `TicketListItem` DTO.
  *
  * @param {object} ticket populated ticket document or plain object
- * @param {{includeComplainant?: boolean, complainantProfile?: boolean}} [options]
+ * @param {{viewerRole?: string}} [options]
  * @returns {object|null}
  */
-function toTicketListItem(ticket, { includeComplainant = false, complainantProfile = false } = {}) {
+function toTicketListItem(ticket, { viewerRole } = {}) {
   const raw = toPlain(ticket);
   if (!raw) return null;
 
@@ -121,25 +108,54 @@ function toTicketListItem(ticket, { includeComplainant = false, complainantProfi
     committee: toCommitteeRef(raw.committeeId),
     status: raw.status,
     priority: raw.priority,
-    assignee: toActor(raw.currentAssigneeId),
+    assignee: toActor(raw.currentAssigneeId, { viewerRole }),
     createdAt: isoTimestamp(raw.createdAt),
     updatedAt: isoTimestamp(raw.updatedAt),
     lastActivityAt: isoTimestamp(raw.lastActivityAt),
   };
 
-  if (includeComplainant) {
-    item.complainant = toComplainant(raw.requesterId, { includeProfile: complainantProfile });
+  // Detail populates `requesterId`; lists batch-load `requesterProfile`
+  // (users.findPublicProfiles) to avoid one user join per ticket.
+  const complainant = toComplainantForViewer(
+    raw.requesterProfile ?? raw.requesterId,
+    viewerRole
+  );
+  if (complainant) {
+    item.complainant = complainant;
   }
 
   return item;
 }
 
-function toResolution(ticket) {
+/**
+ * ADD D.1 ADMIN list item (metadata only, D-12): no subject, description,
+ * complainant or assignee.
+ *
+ * @param {object} ticket populated ticket document or plain object
+ * @returns {object|null}
+ */
+function toAdminTicketListItem(ticket) {
+  const raw = toPlain(ticket);
+  if (!raw) return null;
+
+  return {
+    id: asId(raw),
+    ticketNumber: raw.ticketNumber,
+    category: toCategoryRef(raw.categoryId),
+    committee: toCommitteeRef(raw.committeeId),
+    status: raw.status,
+    priority: raw.priority,
+    createdAt: isoTimestamp(raw.createdAt),
+    updatedAt: isoTimestamp(raw.updatedAt),
+  };
+}
+
+function toResolution(ticket, { viewerRole } = {}) {
   if (!ticket.resolvedAt) return null;
 
   return {
     summary: ticket.resolutionSummary ?? null,
-    resolvedBy: toActor(ticket.resolvedById),
+    resolvedBy: toActor(ticket.resolvedById, { viewerRole }),
     resolvedAt: isoTimestamp(ticket.resolvedAt),
   };
 }
@@ -158,11 +174,8 @@ function toFeedback(feedback) {
 /**
  * Map a populated ticket document to the ADD D.1 `TicketDetail` DTO.
  *
- * `attachments` is empty and `actions` is absent in BE-06; BE-12 and BE-08 add
- * them without changing the existing keys.
- *
  * @param {object} ticket populated ticket document or plain object
- * @param {{includeComplainant?: boolean, complainantProfile?: boolean}} [options]
+ * @param {{viewerRole?: string}} [options]
  * @returns {object|null}
  */
 function toTicketDetail(ticket, options = {}) {
@@ -172,7 +185,7 @@ function toTicketDetail(ticket, options = {}) {
   return {
     ...toTicketListItem(ticket, options),
     description: raw.description,
-    resolution: toResolution(raw),
+    resolution: toResolution(raw, options),
     closedAt: isoTimestamp(raw.closedAt),
     reopenCount: raw.reopenCount ?? 0,
     feedback: toFeedback(raw.feedback),
@@ -181,7 +194,7 @@ function toTicketDetail(ticket, options = {}) {
 }
 
 module.exports = {
-  toActor,
+  toAdminTicketListItem,
   toComplainant,
   toTicketListItem,
   toTicketDetail,

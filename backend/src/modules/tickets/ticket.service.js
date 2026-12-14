@@ -10,8 +10,11 @@
 const mongoose = require('mongoose');
 
 const logger = require('../../shared/logger');
+const { ForbiddenError } = require('../../shared/AppError');
+const { ROLES } = require('../../constants/roles');
 const audit = require('../audit');
 const catalog = require('../catalog');
+const users = require('../users');
 const {
   TICKET_STATUSES,
   TICKET_STATUS_VALUES,
@@ -21,7 +24,12 @@ const { Counter } = require('./counter.model');
 const { Ticket } = require('./ticket.model');
 const { TicketStatusHistory } = require('./ticketStatusHistory.model');
 const autoClose = require('./ticket.autoClose');
-const { buildScopeFilter, loadTicketForUser } = require('./ticket.access');
+const {
+  buildScopeFilter,
+  committeeIdStrings,
+  isCommitteeMember,
+  loadTicketForUser,
+} = require('./ticket.access');
 
 const PRIORITY_RANK = Object.freeze({
   [TICKET_PRIORITIES.LOW]: 0,
@@ -161,6 +169,10 @@ async function create({ user, subject, description, categoryId, priority, reques
 /**
  * Build the list filter from the caller scope plus D.2 query filters.
  *
+ * Committee callers may only narrow to a committee they belong to; a
+ * `committeeId` outside that scope is `403 RBAC_FORBIDDEN` (BE-07 AC-3).
+ * `assignedToMe` applies to committee callers only (D.2).
+ *
  * `scope=active|resolved` is intersected with an explicit `status` CSV so the
  * two can never contradict each other silently.
  *
@@ -170,6 +182,15 @@ async function create({ user, subject, description, categoryId, priority, reques
  */
 function buildListFilter(user, filters = {}) {
   const filter = buildScopeFilter(user);
+
+  if (isCommitteeMember(user)) {
+    if (filters.committeeId && !committeeIdStrings(user).includes(String(filters.committeeId))) {
+      throw new ForbiddenError('RBAC_FORBIDDEN');
+    }
+    if (filters.assignedToMe === true || filters.assignedToMe === 'true') {
+      filter.currentAssigneeId = user._id;
+    }
+  }
 
   let statuses = filters.status ? [...filters.status] : [...TICKET_STATUS_VALUES];
 
@@ -194,7 +215,11 @@ function buildListFilter(user, filters = {}) {
 }
 
 /**
- * Paginated complainant list, newest activity first (D-25/D-27).
+ * Paginated ticket list, newest activity first (D-25/D-27).
+ *
+ * Committee callers get each item's complainant attached as
+ * `requesterProfile` from one batched users lookup (D-19 masking happens in
+ * the DTO); complainants and ADMIN never load it.
  *
  * @param {object} user
  * @param {object} filters parsed query
@@ -217,6 +242,13 @@ async function list(user, filters = {}, { skip = 0, limit = 20 } = {}) {
     Ticket.countDocuments(filter),
   ]);
 
+  if (isCommitteeMember(user) && items.length > 0) {
+    const profiles = await users.findPublicProfiles(items.map((item) => item.requesterId));
+    for (const item of items) {
+      item.requesterProfile = profiles.get(String(item.requesterId)) || null;
+    }
+  }
+
   return { items, total };
 }
 
@@ -236,13 +268,24 @@ async function getById(user, ticketId) {
 /**
  * Caller-scoped dashboard counts (ADD D.1 `Summary`).
  *
+ * ADMIN is blocked (D-12); committee callers are scoped to their committees
+ * and may narrow with `committeeId` only inside that scope. `unassigned` =
+ * OPEN/UNDER_REVIEW/REOPENED with no assignee.
+ *
  * @param {object} user
  * @param {{committeeId?: string}} [filters]
  * @returns {Promise<{total: number, byStatus: object, unassigned: number}>}
  */
 async function summary(user, { committeeId } = {}) {
+  if (user.role === ROLES.ADMIN) {
+    throw new ForbiddenError('RBAC_FORBIDDEN');
+  }
+
   const scope = buildScopeFilter(user);
   if (committeeId) {
+    if (isCommitteeMember(user) && !committeeIdStrings(user).includes(String(committeeId))) {
+      throw new ForbiddenError('RBAC_FORBIDDEN');
+    }
     scope.committeeId = new mongoose.Types.ObjectId(String(committeeId));
   }
 

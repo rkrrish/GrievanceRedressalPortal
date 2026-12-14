@@ -15,6 +15,7 @@ const {
   bumpTokenVersion,
   setPassword,
   listCommitteeMembers,
+  findPublicProfiles,
 } = require('./user.service');
 const { toAuthUser } = require('./user.dto');
 const { router, adminRouter } = require('./user.routes');
@@ -30,6 +31,7 @@ module.exports = {
   bumpTokenVersion,
   setPassword,
   listCommitteeMembers,
+  findPublicProfiles,
   toAuthUser,
   router,
   adminRouter,

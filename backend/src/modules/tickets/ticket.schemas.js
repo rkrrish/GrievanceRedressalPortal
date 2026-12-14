@@ -83,6 +83,11 @@ const ticketListQuerySchema = paginationSchema.extend({
   categoryId: objectIdSchema.optional(),
   committeeId: objectIdSchema.optional(),
   scope: z.enum(['active', 'resolved']).optional(),
+  // D.2: committee-only filter; the service ignores it for other roles.
+  assignedToMe: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
 });
 
 const ticketSummaryQuerySchema = z

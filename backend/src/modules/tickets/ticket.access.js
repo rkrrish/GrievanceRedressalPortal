@@ -1,13 +1,22 @@
 /**
- * Ticket access rules (ADD D-12/D-19, BE-06 complainant scope).
+ * Ticket access rules (ADD D-12/D-13/D-19).
  *
- * `loadTicketForUser(user, ticketId)` is the single read gate the rest of the
- * module uses. BE-06 implements the complainant scope only; BE-07 extends this
- * file with committee scopes and ADMIN metadata-only views. Until then any
- * non-complainant caller is rejected with `403 RBAC_FORBIDDEN` — never a leak.
+ * Caller scopes enforced here:
+ * - complainants (`STUDENT`, `FACULTY_STAFF`): own tickets only;
+ * - committee members (`COMMITTEE_STUDENT`, `COMMITTEE_FACULTY`): every ticket
+ *   whose `committeeId` is in the caller's `committeeIds`;
+ * - `ADMIN`: metadata-only list, never ticket content (`GET /tickets/:id` 403).
+ *
+ * Non-existent ids are `404 RESOURCE_NOT_FOUND`; existing ids outside the
+ * caller scope are `403 RBAC_FORBIDDEN` (D-12).
  */
+
 const { ForbiddenError, NotFoundError } = require('../../shared/AppError');
-const { COMPLAINANT_ROLES } = require('../../constants/roles');
+const {
+  ROLES,
+  COMPLAINANT_ROLES,
+  COMMITTEE_ROLES,
+} = require('../../constants/roles');
 const { Ticket } = require('./ticket.model');
 
 const DETAIL_POPULATE = Object.freeze([
@@ -22,19 +31,44 @@ function isComplainant(user) {
   return Boolean(user) && COMPLAINANT_ROLES.includes(user.role);
 }
 
+function isCommitteeMember(user) {
+  return Boolean(user) && COMMITTEE_ROLES.includes(user.role);
+}
+
+/**
+ * String ids of the committees a committee member belongs to.
+ *
+ * @param {object} user fresh request user
+ * @returns {string[]}
+ */
+function committeeIdStrings(user) {
+  return (user?.committeeIds || []).map((committeeId) => String(committeeId));
+}
+
 /**
  * Mongo filter that restricts reads to the caller's scope.
  *
+ * The ADMIN filter is intentionally the empty filter: it is only ever used by
+ * the metadata-only list. Content reads go through `loadTicketForUser`, which
+ * always rejects ADMIN (D-12).
+ *
  * @param {object} user fresh request user
- * @returns {{requesterId: *}}
- * @throws {ForbiddenError} RBAC_FORBIDDEN for non-complainant roles (BE-06)
+ * @returns {object} Mongo filter
+ * @throws {ForbiddenError} RBAC_FORBIDDEN for unknown roles
  */
 function buildScopeFilter(user) {
   if (isComplainant(user)) {
     return { requesterId: user._id };
   }
 
-  // BE-07 adds committee scopes and the ADMIN metadata-only list (D-12).
+  if (isCommitteeMember(user)) {
+    return { committeeId: { $in: user.committeeIds } };
+  }
+
+  if (user && user.role === ROLES.ADMIN) {
+    return {};
+  }
+
   throw new ForbiddenError('RBAC_FORBIDDEN');
 }
 
@@ -49,10 +83,7 @@ function findTicketDetail(ticketId) {
 }
 
 /**
- * Load a ticket the caller is allowed to read, applying complainant ownership.
- *
- * Non-existent ⇒ `404 RESOURCE_NOT_FOUND`; exists but out of scope ⇒
- * `403 RBAC_FORBIDDEN` (D-12).
+ * Load a ticket the caller is allowed to read.
  *
  * @param {object} user fresh request user
  * @param {string} ticketId validated 24-char id
@@ -73,12 +104,24 @@ async function loadTicketForUser(user, ticketId) {
     return ticket;
   }
 
+  if (isCommitteeMember(user)) {
+    const committeeId = ticket.committeeId?._id ?? ticket.committeeId;
+    if (!committeeIdStrings(user).includes(String(committeeId))) {
+      throw new ForbiddenError('RBAC_FORBIDDEN');
+    }
+    return ticket;
+  }
+
+  // ADMIN never reads ticket content (D-12), and no other role reaches here.
   throw new ForbiddenError('RBAC_FORBIDDEN');
 }
 
 module.exports = {
   DETAIL_POPULATE,
   buildScopeFilter,
+  committeeIdStrings,
   findTicketDetail,
+  isCommitteeMember,
+  isComplainant,
   loadTicketForUser,
 };
