@@ -1,8 +1,9 @@
 /**
- * Identity response DTOs (BE-03, ADD D.1).
+ * Identity response DTOs (BE-03/BE-04, ADD D.1).
  *
- * `AuthUser` is the only shape returned by login/me/profile endpoints. It never
- * includes `passwordHash`, `tokenVersion`, `isActive` or `createdAt`.
+ * `AuthUser` is returned by login/me/profile endpoints; `AdminUser` adds the two
+ * admin-only fields (`isActive`, `createdAt`). Neither ever includes
+ * `passwordHash` or `tokenVersion`.
  */
 
 function isoTimestamp(value) {
@@ -35,6 +36,27 @@ function toAuthUser(user) {
   };
 }
 
+/**
+ * Map a user document to the ADD D.1 `AdminUser` DTO (AuthUser + isActive +
+ * createdAt).
+ *
+ * @param {object} user Mongoose document or plain object
+ * @returns {object|null}
+ */
+function toAdminUser(user) {
+  const authUser = toAuthUser(user);
+  if (!authUser) return null;
+
+  const raw = typeof user.toObject === 'function' ? user.toObject() : user;
+
+  return {
+    ...authUser,
+    isActive: Boolean(raw.isActive),
+    createdAt: isoTimestamp(raw.createdAt),
+  };
+}
+
 module.exports = {
   toAuthUser,
+  toAdminUser,
 };

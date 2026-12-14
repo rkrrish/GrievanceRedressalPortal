@@ -12,15 +12,15 @@ An ADMIN can create, list/search, edit, deactivate/reactivate users and reset pa
 Create body: `{name,email,temporaryPassword,role,designation,department?,institutionalId?,phone?,committeeIds}`.
 
 ## Acceptance criteria
-- [ ] Create ⇒ `201 AdminUser`, hash stored (never returned), `mustChangePassword:true`, audit `USER_CREATED` (whitelisted state only).
-- [ ] Duplicate email (case-insensitive) ⇒ `409 DUPLICATE_EMAIL`.
-- [ ] `committeeIds` required+non-empty+existing for committee roles, `[]` otherwise ⇒ else `400 VALIDATION_ERROR`; temp password obeys policy; name regex per D-17.
-- [ ] PATCH cannot change `email`; role/committee changes re-validate the rule; audit `USER_UPDATED` with before/after.
-- [ ] `isActive:false` ⇒ `tokenVersion+1`, audit `USER_DEACTIVATED`; reactivation audits `USER_REACTIVATED`.
-- [ ] Self-deactivation ⇒ `409 USER_SELF_DEACTIVATION_FORBIDDEN`; deactivating/demoting last active admin ⇒ `409 ADMIN_LAST_ACTIVE_PROTECTED`.
-- [ ] Reset password ⇒ `mustChangePassword:true`, `tokenVersion+1`, audit `USER_PASSWORD_RESET`; old tokens fail.
-- [ ] List filters + pagination `meta` work; non-admin ⇒ `403 RBAC_FORBIDDEN`.
-- [ ] Created user can log in (BE-03) and is blocked by the password gate.
+- [x] Create ⇒ `201 AdminUser`, hash stored (never returned), `mustChangePassword:true`, audit `USER_CREATED` (whitelisted state only).
+- [x] Duplicate email (case-insensitive) ⇒ `409 DUPLICATE_EMAIL`.
+- [x] `committeeIds` required+non-empty+existing for committee roles, `[]` otherwise ⇒ else `400 VALIDATION_ERROR`; temp password obeys policy; name regex per D-17.
+- [x] PATCH cannot change `email`; role/committee changes re-validate the rule; audit `USER_UPDATED` with before/after.
+- [x] `isActive:false` ⇒ `tokenVersion+1`, audit `USER_DEACTIVATED`; reactivation audits `USER_REACTIVATED`.
+- [x] Self-deactivation ⇒ `409 USER_SELF_DEACTIVATION_FORBIDDEN`; deactivating/demoting last active admin ⇒ `409 ADMIN_LAST_ACTIVE_PROTECTED`.
+- [x] Reset password ⇒ `mustChangePassword:true`, `tokenVersion+1`, audit `USER_PASSWORD_RESET`; old tokens fail.
+- [x] List filters + pagination `meta` work; non-admin ⇒ `403 RBAC_FORBIDDEN`.
+- [x] Created user can log in (BE-03) and is blocked by the password gate.
 
 ## Files touched
 `modules/users/{user.service,user.controller,user.routes,user.schemas,user.dto}.js`, `index.js` (add `adminListUsers` etc. only if needed by others — default: none), tests.

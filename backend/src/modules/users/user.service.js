@@ -4,9 +4,10 @@
  *
  * Services never touch req/res; errors are thrown as AppError instances.
  */
-const { ROLES } = require('../../constants/roles');
-const { ValidationError } = require('../../shared/AppError');
+const { ROLES, COMMITTEE_ROLES } = require('../../constants/roles');
+const { AppError, NotFoundError, ValidationError } = require('../../shared/AppError');
 const { assertPasswordPolicy, hashPassword } = require('../../shared/password');
+const { parsePagination } = require('../../shared/pagination');
 const { User } = require('./user.model');
 
 function normalizeEmail(email) {
@@ -190,6 +191,252 @@ async function setPassword(id, password, options = {}) {
   return User.findByIdAndUpdate(id, update, { new: true, runValidators: true }).exec();
 }
 
+/**
+ * Import the catalog module lazily: BE-05 adds `catalog → users` (committee
+ * member lookup), so a top-level `users → catalog` require would create a
+ * load-time cycle. Only the public interface is used (ADD D-10).
+ */
+function catalogModule() {
+  return require('../catalog');
+}
+
+function normalizeCommitteeIds(committeeIds) {
+  if (committeeIds == null) return [];
+  return [...new Set(committeeIds.map((committeeId) => String(committeeId)))];
+}
+
+/**
+ * Enforce spec 03 §3.5 / D-17: committee roles need a non-empty list of
+ * existing committees; every other role must have `[]`.
+ *
+ * @param {string} role
+ * @param {Array<string|import('mongoose').Types.ObjectId>} committeeIds
+ * @returns {Promise<string[]>} the de-duplicated, validated ids
+ */
+async function assertCommitteeAssignment(role, committeeIds) {
+  const ids = normalizeCommitteeIds(committeeIds);
+
+  if (!COMMITTEE_ROLES.includes(role)) {
+    if (ids.length > 0) {
+      throw new ValidationError('committeeIds must be empty for non-committee roles.', [
+        {
+          field: 'committeeIds',
+          message: 'Only committee roles may be assigned to committees.',
+        },
+      ]);
+    }
+    return [];
+  }
+
+  if (ids.length === 0) {
+    throw new ValidationError('Committee members must belong to at least one committee.', [
+      { field: 'committeeIds', message: 'At least one committee is required for this role.' },
+    ]);
+  }
+
+  const committees = await catalogModule().listCommittees({ _id: { $in: ids } });
+  const existing = new Set(committees.map((committee) => String(committee._id)));
+  const unknown = ids.filter((id) => !existing.has(id));
+
+  if (unknown.length > 0) {
+    throw new ValidationError('One or more committees do not exist.', [
+      { field: 'committeeIds', message: `Unknown committee id(s): ${unknown.join(', ')}.` },
+    ]);
+  }
+
+  return ids;
+}
+
+/**
+ * Create a user from the admin console (BE-04, spec 03 §3.3 Flow A).
+ *
+ * The temporary password is hashed by `createUser` and `mustChangePassword`
+ * defaults to true, so the new account must rotate it at first login.
+ *
+ * @param {object} data create-body fields (see BE-04 contract)
+ * @returns {Promise<object>} the created Mongoose document
+ */
+async function createAdminUser({
+  name,
+  email,
+  temporaryPassword,
+  role,
+  designation,
+  department = null,
+  institutionalId = null,
+  phone = null,
+  committeeIds = [],
+} = {}) {
+  const normalizedEmail = normalizeEmail(email);
+
+  // Friendly pre-check; the unique index still guards concurrent creates.
+  const existing = await findByEmail(normalizedEmail);
+  if (existing) {
+    throw new AppError('DUPLICATE_EMAIL');
+  }
+
+  const validCommitteeIds = await assertCommitteeAssignment(role, committeeIds);
+
+  return createUser({
+    name,
+    email: normalizedEmail,
+    password: temporaryPassword,
+    role,
+    designation,
+    department,
+    institutionalId,
+    phone,
+    committeeIds: validCommitteeIds,
+    mustChangePassword: true,
+  });
+}
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Paginated admin user search (BE-04, D-25).
+ *
+ * @param {object} query q, role, committeeId, isActive, page, limit
+ * @returns {Promise<{items: object[], total: number, page: number, limit: number}>}
+ */
+async function listAdminUsers(query = {}) {
+  const { page, limit, skip } = parsePagination({ page: query.page, limit: query.limit });
+  const filter = {};
+
+  if (query.q) {
+    const pattern = new RegExp(escapeRegExp(query.q), 'i');
+    filter.$or = [{ name: pattern }, { email: pattern }];
+  }
+  if (query.role) filter.role = query.role;
+  if (query.committeeId) filter.committeeIds = query.committeeId;
+  if (query.isActive !== undefined) filter.isActive = query.isActive;
+
+  const [items, total] = await Promise.all([
+    User.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).exec(),
+    User.countDocuments(filter),
+  ]);
+
+  return { items, total, page, limit };
+}
+
+/**
+ * Admin edit of another account (BE-04, D-17).
+ *
+ * Returns the before/after documents plus the audit action the controller must
+ * write (`USER_UPDATED`, `USER_DEACTIVATED`, `USER_REACTIVATED`, or null for a
+ * no-op patch). `email` can never be changed here.
+ *
+ * @param {{userId: string, actorId: string, fields: object}} input
+ * @returns {Promise<{user: object, before: object, action: string|null}>}
+ */
+async function updateAdminUser({ userId, actorId, fields = {} } = {}) {
+  const user = await findById(userId);
+  if (!user) {
+    throw new NotFoundError('The requested user does not exist.');
+  }
+
+  const allowedFields = [
+    'name',
+    'role',
+    'designation',
+    'department',
+    'institutionalId',
+    'phone',
+    'committeeIds',
+    'isActive',
+  ];
+
+  const update = {};
+  for (const field of allowedFields) {
+    if (Object.prototype.hasOwnProperty.call(fields, field)) {
+      update[field] = fields[field];
+    }
+  }
+
+  const hasRole = Object.prototype.hasOwnProperty.call(update, 'role');
+  const hasCommittees = Object.prototype.hasOwnProperty.call(update, 'committeeIds');
+  const effectiveRole = hasRole ? update.role : user.role;
+  const effectiveCommitteeIds = hasCommittees ? update.committeeIds : user.committeeIds;
+
+  if (hasRole || hasCommittees) {
+    update.committeeIds = await assertCommitteeAssignment(effectiveRole, effectiveCommitteeIds);
+  }
+
+  let action = 'USER_UPDATED';
+  let bumpTokenVersion = false;
+
+  const wantsDeactivate = update.isActive === false && user.isActive;
+  const wantsReactivate = update.isActive === true && !user.isActive;
+
+  if (wantsDeactivate) {
+    if (String(user._id) === String(actorId)) {
+      throw new AppError('USER_SELF_DEACTIVATION_FORBIDDEN');
+    }
+    if (user.role === ROLES.ADMIN) {
+      const activeAdmins = await User.countDocuments({ role: ROLES.ADMIN, isActive: true });
+      if (activeAdmins <= 1) {
+        throw new AppError('ADMIN_LAST_ACTIVE_PROTECTED');
+      }
+    }
+    action = 'USER_DEACTIVATED';
+    bumpTokenVersion = true;
+  } else if (wantsReactivate) {
+    action = 'USER_REACTIVATED';
+  }
+
+  // D-17: demoting the last active admin is forbidden as well.
+  if (
+    user.role === ROLES.ADMIN &&
+    user.isActive &&
+    effectiveRole !== ROLES.ADMIN &&
+    !wantsDeactivate
+  ) {
+    const activeAdmins = await User.countDocuments({ role: ROLES.ADMIN, isActive: true });
+    if (activeAdmins <= 1) {
+      throw new AppError('ADMIN_LAST_ACTIVE_PROTECTED');
+    }
+  }
+
+  if (Object.keys(update).length === 0) {
+    return { user, before: user, action: null };
+  }
+
+  const mongoUpdate = { $set: update };
+  if (bumpTokenVersion) {
+    mongoUpdate.$inc = { tokenVersion: 1 };
+  }
+
+  const updated = await User.findByIdAndUpdate(userId, mongoUpdate, {
+    new: true,
+    runValidators: true,
+  }).exec();
+
+  return { user: updated, before: user, action };
+}
+
+/**
+ * Issue a new temporary password (BE-04, D-17): the account is forced to change
+ * it and every outstanding token is invalidated.
+ *
+ * @param {{userId: string, temporaryPassword: string}} input
+ * @returns {Promise<{user: object, before: object}>}
+ */
+async function resetAdminUserPassword({ userId, temporaryPassword } = {}) {
+  const before = await findById(userId);
+  if (!before) {
+    throw new NotFoundError('The requested user does not exist.');
+  }
+
+  const user = await setPassword(userId, temporaryPassword, {
+    mustChangePassword: true,
+    bumpTokenVersion: true,
+  });
+
+  return { user, before };
+}
+
 module.exports = {
   normalizeEmail,
   findById,
@@ -200,4 +447,9 @@ module.exports = {
   recordLogin,
   bumpTokenVersion,
   setPassword,
+  assertCommitteeAssignment,
+  createAdminUser,
+  listAdminUsers,
+  updateAdminUser,
+  resetAdminUserPassword,
 };
