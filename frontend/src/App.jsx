@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
-import AccentCard from './components/ui/AccentCard';
 import { useAuth } from './context/AuthContext';
 import { COMMITTEE_ROLES, COMPLAINANT_ROLES, ROLES } from './constants/roles';
 import { navItemsForRole } from './constants/nav';
@@ -15,18 +14,10 @@ import NewGrievancePage from './pages/complainant/NewGrievancePage';
 import AdminWorkspace from './pages/admin/AdminWorkspace';
 import { ADMIN_PANELS } from './pages/admin/adminPanels';
 import CommitteeDashboard from './pages/committee/CommitteeDashboard';
+import GrievanceDetailPage from './pages/shared/GrievanceDetailPage';
 
 const GALLERY_ENABLED = import.meta.env.DEV;
 const GALLERY_USER = { name: 'Gallery User', role: ROLES.STUDENT };
-
-/** Clearly marked stub for a route owned by a later frontend ticket. */
-function ComingSoon({ title, ticket }) {
-  return (
-    <AccentCard title={title}>
-      <p className="page-subtitle">Coming in {ticket}.</p>
-    </AccentCard>
-  );
-}
 
 function HomeRedirect() {
   const { user, role, mustChangePassword } = useAuth();
@@ -81,7 +72,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/tickets/:ticketId" element={<ComingSoon title="Grievance Detail" ticket="FE-04" />} />
+          <Route path="/tickets/:ticketId" element={<GrievanceDetailPage />} />
 
           <Route element={<ProtectedRoute roles={COMPLAINANT_ROLES} />}>
             <Route path="/dashboard" element={<ComplainantDashboard />} />

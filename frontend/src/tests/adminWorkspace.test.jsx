@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import App from '../App';
@@ -6,9 +6,13 @@ import AdminWorkspace from '../pages/admin/AdminWorkspace';
 import { ADMIN_PANELS } from '../pages/admin/adminPanels';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY, AuthProvider } from '../context/AuthContext';
 import authApi from '../api/auth.api';
+import adminApi from '../api/admin.api';
+import catalogApi from '../api/catalog.api';
 import { ROLES } from '../constants/roles';
 
 vi.mock('../api/auth.api');
+vi.mock('../api/admin.api');
+vi.mock('../api/catalog.api');
 
 const ADMIN = {
   id: 'u-admin',
@@ -62,6 +66,20 @@ function renderWorkspace(path) {
   );
 }
 
+beforeEach(() => {
+  catalogApi.categories.mockResolvedValue([]);
+  catalogApi.listCommittees.mockResolvedValue([]);
+  adminApi.listCommittees.mockResolvedValue([]);
+  adminApi.stats.mockResolvedValue({
+    tickets: { total: 0, byStatus: {}, byPriority: {}, byCommittee: [] },
+    users: { active: 0, inactive: 0, byRole: {} },
+  });
+  adminApi.auditLogs.mockResolvedValue({
+    items: [],
+    meta: { page: 1, limit: 10, total: 0, totalPages: 1 },
+  });
+});
+
 afterEach(() => {
   sessionStorage.clear();
 });
@@ -85,7 +103,7 @@ describe('Admin workspace shell (FE-09)', () => {
       'aria-current',
       'page'
     );
-    expect(screen.getByText('Coming in FE-11.')).toBeInTheDocument();
+    expect(await screen.findByText('Total Grievances')).toBeInTheDocument();
   });
 
   it('[AC-1] keeps the four D-26 admin links in the top navigation', async () => {
@@ -108,7 +126,7 @@ describe('Admin workspace shell (FE-09)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('[AC-7] renders the registered stubs for the FE-10/FE-11 panels', () => {
+  it('[AC-7] renders the registered FE-10 and FE-11 panels', async () => {
     const { unmount } = renderWorkspace('/admin/categories');
 
     const sections = screen.getByRole('navigation', { name: 'Admin sections' });
@@ -116,10 +134,11 @@ describe('Admin workspace shell (FE-09)', () => {
       'aria-current',
       'page'
     );
-    expect(screen.getByText('Coming in FE-10.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Grievance Categories' })).toBeInTheDocument();
 
     unmount();
     renderWorkspace('/admin/audit-logs');
-    expect(screen.getByText('Coming in FE-11.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Audit Logs' })).toBeInTheDocument();
+    expect(await screen.findByText('No audit records yet.')).toBeInTheDocument();
   });
 });

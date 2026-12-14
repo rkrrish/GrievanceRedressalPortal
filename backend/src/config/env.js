@@ -49,11 +49,11 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-const env = Object.freeze({
+const env = {
   ...parsed.data,
   CORS_ORIGINS: parsed.data.CORS_ORIGIN.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
-});
+};
 
 module.exports = env;

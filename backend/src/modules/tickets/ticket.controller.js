@@ -14,6 +14,7 @@ const { ROLES } = require('../../constants/roles');
 const tickets = require('./ticket.service');
 const {
   toAdminTicketListItem,
+  toHistoryEntry,
   toTicketDetail,
   toTicketListItem,
 } = require('./ticket.dto');
@@ -28,7 +29,7 @@ async function create(req, res) {
     requestId: req.id,
   });
 
-  return ok(res, toTicketDetail(ticket, { viewerRole: req.user.role }), undefined, 201);
+  return ok(res, toTicketDetail(ticket, { viewer: req.user, viewerRole: req.user.role }), undefined, 201);
 }
 
 async function list(req, res) {
@@ -46,7 +47,7 @@ async function list(req, res) {
 async function getById(req, res) {
   const ticket = await tickets.getById(req.user, req.params.ticketId);
 
-  return ok(res, toTicketDetail(ticket, { viewerRole: req.user.role }));
+  return ok(res, toTicketDetail(ticket, { viewer: req.user, viewerRole: req.user.role }));
 }
 
 async function summary(req, res) {
@@ -57,9 +58,57 @@ async function summary(req, res) {
   return ok(res, data);
 }
 
+async function transition(req, res) {
+  const ticket = await tickets.transition(
+    req.user,
+    req.params.ticketId,
+    req.body,
+    { requestId: req.id }
+  );
+
+  return ok(res, toTicketDetail(ticket, { viewer: req.user, viewerRole: req.user.role }));
+}
+
+async function assign(req, res) {
+  const ticket = await tickets.assign(
+    req.user,
+    req.params.ticketId,
+    { assignedToId: req.body.assignedToId, note: req.body.note },
+    { requestId: req.id }
+  );
+
+  return ok(res, toTicketDetail(ticket, { viewer: req.user, viewerRole: req.user.role }));
+}
+
+async function setPriority(req, res) {
+  const ticket = await tickets.setPriority(req.user, req.params.ticketId, {
+    priority: req.body.priority,
+  });
+
+  return ok(res, toTicketDetail(ticket, { viewer: req.user, viewerRole: req.user.role }));
+}
+
+async function getHistory(req, res) {
+  const { page, limit, skip } = parsePagination(req.query);
+  const { items, total, viewerRole } = await tickets.getHistory(req.user, req.params.ticketId, {
+    skip,
+    limit,
+  });
+
+  return paginated(
+    res,
+    items.map((entry) => toHistoryEntry(entry, { viewerRole })),
+    { page, limit, total }
+  );
+}
+
 module.exports = {
+  assign,
   create,
   list,
   getById,
   summary,
+  transition,
+  getHistory,
+  setPriority,
 };

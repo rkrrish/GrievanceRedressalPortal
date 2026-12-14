@@ -7,30 +7,55 @@
  * `toActor`/`maskActor` are the central D-19 actor renderers other modules
  * (messages/history) reuse.
  */
-const { create, list, getById, summary } = require('./ticket.service');
-const { autoCloseExpired } = require('./ticket.autoClose');
-const { loadTicketForUser } = require('./ticket.access');
-const { maskActor, toActor } = require('./actor.dto');
 const {
-  toAdminTicketListItem,
-  toComplainant,
-  toTicketListItem,
-  toTicketDetail,
-} = require('./ticket.dto');
-const { router } = require('./ticket.routes');
-
-module.exports = {
+  assign,
+  countsForStats,
   create,
   list,
   getById,
   summary,
+  setPriority,
+  transition,
+  getHistory,
+  getPolicy,
+} = require('./ticket.service');
+const { autoCloseExpired } = require('./ticket.autoClose');
+const { loadTicketForUser } = require('./ticket.access');
+const { maskActor, toActor } = require('./actor.dto');
+const policy = require('./ticket.policy');
+const {
+  toAdminTicketListItem,
+  toAssignmentHistoryEntry,
+  toComplainant,
+  toHistoryEntry,
+  toTicketListItem,
+  toTicketDetail,
+  toStatusHistoryEntry,
+} = require('./ticket.dto');
+const { router } = require('./ticket.routes');
+
+module.exports = {
+  assign,
+  countsForStats,
+  create,
+  list,
+  getById,
+  summary,
+  setPriority,
+  transition,
+  getHistory,
+  getPolicy,
   autoCloseExpired,
   loadTicketForUser,
   maskActor,
   toActor,
+  policy,
   toAdminTicketListItem,
+  toAssignmentHistoryEntry,
   toComplainant,
+  toHistoryEntry,
   toTicketListItem,
   toTicketDetail,
+  toStatusHistoryEntry,
   router,
 };

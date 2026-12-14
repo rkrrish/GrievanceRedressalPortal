@@ -5,10 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY, AuthProvider } from '../context/AuthContext';
 import authApi from '../api/auth.api';
+import adminApi from '../api/admin.api';
 import ticketsApi from '../api/tickets.api';
 import { ROLES } from '../constants/roles';
 
 vi.mock('../api/auth.api');
+vi.mock('../api/admin.api');
 vi.mock('../api/tickets.api');
 
 const STUDENT = {
@@ -27,6 +29,10 @@ function renderApp({ user = null, path = '/' } = {}) {
     meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
   });
   ticketsApi.summary.mockResolvedValue({ total: 0, byStatus: {}, unassigned: 0 });
+  adminApi.stats.mockResolvedValue({
+    tickets: { total: 0, byStatus: {}, byPriority: {}, byCommittee: [] },
+    users: { active: 0, inactive: 0, byRole: {} },
+  });
   if (user) {
     sessionStorage.setItem(AUTH_TOKEN_KEY, 'token-1');
     sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
@@ -79,7 +85,7 @@ describe('App router wiring (AC-2, AC-4, AC-5)', () => {
       'aria-current',
       'page'
     );
-    expect(screen.getByText('Coming in FE-11.')).toBeInTheDocument();
+    expect(await screen.findByText('Total Grievances')).toBeInTheDocument();
   });
 
   it('[AC-2] keeps Logout usable during a forced password change', async () => {

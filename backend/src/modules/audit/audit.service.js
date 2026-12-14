@@ -9,6 +9,8 @@ const { AppError } = require('../../shared/AppError');
 const logger = require('../../shared/logger');
 const { AUDIT_ACTIONS, AUDIT_ACTION_VALUES } = require('../../constants/auditActions');
 const { AuditLog, AUDIT_TARGET_TYPES, AUDIT_ACTOR_ROLES } = require('./audit.model');
+const { toAuditLog } = require('./audit.dto');
+const { exportFilename, toCsv } = require('./audit.csv');
 
 const MAX_QUERY_LIMIT = 50;
 const DEFAULT_QUERY_LIMIT = 20;
@@ -219,19 +221,30 @@ function normalisePagination(pagination = {}) {
 /**
  * Paginated audit lookup for the admin UI (BE-13).
  *
+ * `populateActor` resolves `actorId` to `{_id, name, role}` via the User model
+ * registered by the users module (the audit module intentionally has no code
+ * dependency on it, D-10). The DTO mapper renders the D.1 `actor` block.
+ *
  * @param {object} filters action (string|string[]), actorId, actorRole,
  *   targetType, targetId, from, to
  * @param {object} pagination { page, limit, skip }
+ * @param {{populateActor?: boolean}} [options]
  * @returns {Promise<{items: object[], total: number}>}
  */
-async function query(filters = {}, pagination = {}) {
+async function query(filters = {}, pagination = {}, { populateActor = false } = {}) {
   const { limit, skip } = normalisePagination(pagination);
   const filter = buildFilter(filters);
 
-  const [items, total] = await Promise.all([
-    AuditLog.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
-    AuditLog.countDocuments(filter),
-  ]);
+  const findQuery = AuditLog.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  if (populateActor) {
+    findQuery.populate({ path: 'actorId', select: 'name role' });
+  }
+
+  const [items, total] = await Promise.all([findQuery.lean(), AuditLog.countDocuments(filter)]);
 
   return { items, total };
 }
@@ -242,29 +255,71 @@ async function query(filters = {}, pagination = {}) {
  *
  * @param {object} filters same filters as query()
  * @param {number} [cap]
+ * @param {{populateActor?: boolean}} [options]
  * @returns {AsyncGenerator<object>}
  */
-async function* streamForExport(filters = {}, cap = DEFAULT_EXPORT_CAP) {
+async function* streamForExport(filters = {}, cap = DEFAULT_EXPORT_CAP, { populateActor = false } = {}) {
   const requested = Number(cap);
   const limit =
     Number.isFinite(requested) && requested > 0
       ? Math.min(Math.floor(requested), MAX_EXPORT_CAP)
       : DEFAULT_EXPORT_CAP;
 
-  const cursor = AuditLog.find(buildFilter(filters))
+  const exportQuery = AuditLog.find(buildFilter(filters))
     .sort({ createdAt: -1, _id: -1 })
-    .limit(limit)
-    .lean()
-    .cursor();
+    .limit(limit);
+
+  if (populateActor) {
+    exportQuery.populate({ path: 'actorId', select: 'name role' });
+  }
+
+  const cursor = exportQuery.lean().cursor();
 
   for await (const document of cursor) {
     yield document;
   }
 }
 
+const EXPORT_CONTENT_TYPES = Object.freeze({
+  csv: 'text/csv; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+});
+
+/**
+ * Build one audit export (BE-13, D-21).
+ *
+ * The same filters as the list apply, the hard cap is 10,000 rows and
+ * `truncated` reports whether the filter matched more. Exporting is a pure
+ * read: it never writes an audit row (AC-6).
+ *
+ * @param {object} filters
+ * @param {{format?: 'csv'|'json', cap?: number, now?: Date}} [options]
+ * @returns {Promise<{body: string, filename: string, contentType: string,
+ *   truncated: boolean, rowCount: number}>}
+ */
+async function exportLogs(filters = {}, { format = 'csv', cap = DEFAULT_EXPORT_CAP, now = new Date() } = {}) {
+  const total = await AuditLog.countDocuments(buildFilter(filters));
+  const rows = [];
+
+  for await (const document of streamForExport(filters, cap, { populateActor: true })) {
+    rows.push(toAuditLog(document));
+  }
+
+  const body = format === 'json' ? JSON.stringify(rows, null, 2) : toCsv(rows);
+
+  return {
+    body,
+    filename: exportFilename(now, format),
+    contentType: EXPORT_CONTENT_TYPES[format] || EXPORT_CONTENT_TYPES.csv,
+    truncated: total > rows.length,
+    rowCount: rows.length,
+  };
+}
+
 module.exports = {
   record,
   query,
   streamForExport,
+  exportLogs,
   STATE_WHITELISTS,
 };

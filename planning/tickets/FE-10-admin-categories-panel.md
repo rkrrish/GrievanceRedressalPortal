@@ -11,11 +11,11 @@ ADMIN lists (including inactive), creates, edits and (de)activates grievance cat
 `pages/admin/panels/CategoriesPanel.jsx`, `CategoryFormDialog.jsx`, register in `adminPanels.js` (replace stub), `api/admin.api.js` (categories) / `api/catalog.api.js`.
 
 ## Acceptance criteria
-- [ ] Table ≤6 columns (Name, Committee, Default Priority, Status, Description (truncated), Actions); inactive rows shown with muted text + "Inactive" label.
-- [ ] Create: name, committee select (4 committees), default priority, description; `CATEGORY_DUPLICATE` mapped to name field.
-- [ ] Edit name/priority/description; toggle active with confirm; changes reflected immediately.
-- [ ] No UI for creating/editing committees (documented in a code comment citing D-12).
-- [ ] RTL tests: list includes inactive, create error mapping, toggle active.
+- [x] Table ≤6 columns (Name, Committee, Default Priority, Status, Description (truncated), Actions); inactive rows shown with muted text + "Inactive" label.
+- [x] Create: name, committee select (4 committees), default priority, description; `CATEGORY_DUPLICATE` mapped to name field.
+- [x] Edit name/priority/description; toggle active with confirm; changes reflected immediately.
+- [x] No UI for creating/editing committees (documented in a code comment citing D-12).
+- [x] RTL tests: list includes inactive, create error mapping, toggle active.
 
 ## Files touched
 `frontend/src/pages/admin/panels/*`, `pages/admin/adminPanels.js`, `api/*`.

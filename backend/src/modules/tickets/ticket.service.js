@@ -10,7 +10,7 @@
 const mongoose = require('mongoose');
 
 const logger = require('../../shared/logger');
-const { ForbiddenError } = require('../../shared/AppError');
+const { AppError, ForbiddenError, ValidationError } = require('../../shared/AppError');
 const { ROLES } = require('../../constants/roles');
 const audit = require('../audit');
 const catalog = require('../catalog');
@@ -19,11 +19,16 @@ const {
   TICKET_STATUSES,
   TICKET_STATUS_VALUES,
   TICKET_PRIORITIES,
+  TICKET_PRIORITY_VALUES,
+  TRANSITION_SOURCES,
 } = require('../../constants/ticketStatus');
 const { Counter } = require('./counter.model');
 const { Ticket } = require('./ticket.model');
+const { TicketAssignment } = require('./ticketAssignment.model');
 const { TicketStatusHistory } = require('./ticketStatusHistory.model');
 const autoClose = require('./ticket.autoClose');
+const fsm = require('./ticket.fsm');
+const policy = require('./ticket.policy');
 const {
   buildScopeFilter,
   committeeIdStrings,
@@ -262,7 +267,15 @@ async function list(user, filters = {}, { skip = 0, limit = 20 } = {}) {
 async function getById(user, ticketId) {
   // D-14.4: lazy auto-close hook; a no-op until BE-08.
   await autoClose.autoCloseExpired({ _id: ticketId });
-  return loadTicketForUser(user, ticketId);
+  const ticket = await loadTicketForUser(user, ticketId);
+
+  // BE-12: attachments belong to the conversations module; the detail DTO
+  // embeds its visibility-filtered list (D-19/D-20). Lazy require keeps the
+  // tickets <-> conversations load-time graph acyclic.
+  const conversations = require('../conversations');
+  const detail = ticket.toObject();
+  detail.attachments = await conversations.listVisibleAttachments(user, ticket);
+  return detail;
 }
 
 /**
@@ -317,13 +330,410 @@ async function summary(user, { committeeId } = {}) {
   return { total, byStatus, unassigned };
 }
 
+/**
+ * Global ticket aggregates for the ADMIN stats endpoint (BE-13, D.1
+ * `AdminStats`). Deliberately not caller-scoped: ADMIN never reads ticket
+ * content, only counts (D-12). `byStatus`/`byPriority` are zero-filled so the
+ * overview renders every bucket even when a status has no tickets.
+ *
+ * @returns {Promise<{total: number, byStatus: object, byPriority: object,
+ *   byCommittee: Array<{committeeId: string, count: number}>}>}
+ */
+async function countsForStats() {
+  const [total, statusRows, priorityRows, committeeRows] = await Promise.all([
+    Ticket.countDocuments({}),
+    Ticket.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Ticket.aggregate([{ $group: { _id: '$priority', count: { $sum: 1 } } }]),
+    Ticket.aggregate([
+      { $group: { _id: '$committeeId', count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+    ]),
+  ]);
+
+  const byStatus = {};
+  for (const status of TICKET_STATUS_VALUES) byStatus[status] = 0;
+  for (const row of statusRows) {
+    if (byStatus[row._id] !== undefined) byStatus[row._id] = row.count;
+  }
+
+  const byPriority = {};
+  for (const priority of TICKET_PRIORITY_VALUES) byPriority[priority] = 0;
+  for (const row of priorityRows) {
+    if (byPriority[row._id] !== undefined) byPriority[row._id] = row.count;
+  }
+
+  return {
+    total,
+    byStatus,
+    byPriority,
+    byCommittee: committeeRows.map((row) => ({
+      committeeId: String(row._id),
+      count: row.count,
+    })),
+  };
+}
+
+/**
+ * Transition a ticket through the FSM (BE-08).
+ *
+ * @param {object} user
+ * @param {string} ticketId
+ * @param {{toStatus: string, reason?: string, resolutionSummary?: string}} payload
+ * @param {{requestId?: string, now?: Date}} [options]
+ * @returns {Promise<object>} populated updated ticket
+ */
+async function transition(user, ticketId, payload = {}, options = {}) {
+  return fsm.transition(user, ticketId, payload, options);
+}
+
+/**
+ * Assign or reassign a ticket to an eligible committee member (BE-09).
+ *
+ * Only `COMMITTEE_FACULTY` of the ticket's committee may assign (AC-1). The
+ * assignee must be active, a committee role, and belong to the ticket's
+ * committee (AC-2). Status behaviour follows ADD D-14.1:
+ * OPEN/UNDER_REVIEW/REOPENED => ASSIGNED (with a history row);
+ * ASSIGNED/IN_PROGRESS/WAITING_FOR_INFORMATION => status unchanged;
+ * RESOLVED/CLOSED => 409 TICKET_INVALID_TRANSITION.
+ *
+ * Write order follows ADD D-09: CAS ticket update, append history/assignment,
+ * then audit. Failures after the CAS are logged with the requestId.
+ *
+ * @param {object} user fresh request user
+ * @param {string} ticketId
+ * @param {{assignedToId: string, note?: string}} payload
+ * @param {{requestId?: string}} [options]
+ * @returns {Promise<object>} populated updated ticket
+ */
+async function assign(user, ticketId, { assignedToId, note } = {}, { requestId } = {}) {
+  const ticket = await loadTicketForUser(user, ticketId);
+
+  if (user.role !== ROLES.COMMITTEE_FACULTY) {
+    throw new ForbiddenError('RBAC_FORBIDDEN');
+  }
+
+  const fromStatus = ticket.status;
+  const movesToAssigned = [
+    TICKET_STATUSES.OPEN,
+    TICKET_STATUSES.UNDER_REVIEW,
+    TICKET_STATUSES.REOPENED,
+  ].includes(fromStatus);
+  const keepsStatus = [
+    TICKET_STATUSES.ASSIGNED,
+    TICKET_STATUSES.IN_PROGRESS,
+    TICKET_STATUSES.WAITING_FOR_INFORMATION,
+  ].includes(fromStatus);
+
+  if (!movesToAssigned && !keepsStatus) {
+    throw new AppError('TICKET_INVALID_TRANSITION');
+  }
+
+  const now = new Date();
+
+  if (movesToAssigned) {
+    // The FSM map owns the ASSIGNMENT edge (D-14.1).
+    const decision = policy.evaluateTransition(user, ticket, TICKET_STATUSES.ASSIGNED, {
+      now,
+      source: TRANSITION_SOURCES.ASSIGNMENT,
+    });
+    if (!decision.ok) {
+      throw new AppError(decision.code, undefined, decision.message, decision.details);
+    }
+  }
+
+  const ticketCommitteeId = String(ticket.committeeId?._id ?? ticket.committeeId);
+  const assignee = await users.findById(assignedToId);
+  const assigneeRoleValid =
+    assignee &&
+    [ROLES.COMMITTEE_STUDENT, ROLES.COMMITTEE_FACULTY].includes(assignee.role);
+  const assigneeInCommittee =
+    assignee &&
+    (assignee.committeeIds || []).some(
+      (committeeId) => String(committeeId) === ticketCommitteeId
+    );
+
+  if (!assignee || !assignee.isActive || !assigneeRoleValid || !assigneeInCommittee) {
+    throw new AppError('ASSIGNEE_INVALID');
+  }
+
+  const set = { currentAssigneeId: assignee._id, lastActivityAt: now };
+  if (movesToAssigned) {
+    set.status = TICKET_STATUSES.ASSIGNED;
+  }
+
+  // D-09 (1): compare-and-set on the expected status; null => concurrent change.
+  const updated = await Ticket.findOneAndUpdate(
+    { _id: ticket._id, status: fromStatus },
+    { $set: set },
+    { new: true }
+  ).exec();
+
+  if (!updated) {
+    throw new AppError('TICKET_INVALID_TRANSITION');
+  }
+
+  // D-09 (2): append-only history rows (the ticket pointer above stays mutable).
+  if (movesToAssigned) {
+    try {
+      await TicketStatusHistory.create({
+        ticketId: updated._id,
+        fromStatus,
+        toStatus: TICKET_STATUSES.ASSIGNED,
+        changedById: user._id,
+        changedByRole: user.role,
+        reason: null,
+      });
+    } catch (error) {
+      logger.error('Ticket history write failed after assignment (no rollback in prototype).', {
+        requestId: requestId || null,
+        ticketId: String(updated._id),
+        error,
+      });
+    }
+  }
+
+  try {
+    await TicketAssignment.create({
+      ticketId: updated._id,
+      assignedToId: assignee._id,
+      assignedById: user._id,
+      note: note ? String(note).trim() : null,
+    });
+  } catch (error) {
+    logger.error('Ticket assignment write failed after ticket update (no rollback in prototype).', {
+      requestId: requestId || null,
+      ticketId: String(updated._id),
+      error,
+    });
+  }
+
+  // D-09 (3): audit (failures propagate, D-18).
+  const previousAssigneeId = ticket.currentAssigneeId?._id ?? ticket.currentAssigneeId ?? null;
+  await audit.record({
+    actor: user,
+    actorRole: user.role,
+    action: 'TICKET_ASSIGNED',
+    targetType: 'TICKET',
+    targetId: updated._id,
+    before: { status: fromStatus, currentAssigneeId: previousAssigneeId },
+    after: updated,
+    metadata: {
+      assignedToId: String(assignee._id),
+      assignedById: String(user._id),
+      previousAssigneeId: previousAssigneeId ? String(previousAssigneeId) : null,
+      statusChanged: movesToAssigned,
+    },
+  });
+
+  return loadTicketForUser(user, updated._id);
+}
+
+/**
+ * Change a ticket's priority (BE-09).
+ *
+ * `COMMITTEE_FACULTY` of the ticket's committee only; CLOSED tickets are
+ * `409 TICKET_CLOSED`. A no-op change returns the ticket without a new audit
+ * row. The update is CAS on the expected status so a concurrent close wins.
+ *
+ * @param {object} user fresh request user
+ * @param {string} ticketId
+ * @param {{priority: string}} payload
+ * @returns {Promise<object>} populated ticket
+ */
+async function setPriority(user, ticketId, { priority } = {}) {
+  const ticket = await loadTicketForUser(user, ticketId);
+
+  if (user.role !== ROLES.COMMITTEE_FACULTY) {
+    throw new ForbiddenError('RBAC_FORBIDDEN');
+  }
+
+  if (ticket.status === TICKET_STATUSES.CLOSED) {
+    throw new AppError('TICKET_CLOSED');
+  }
+
+  const fromPriority = ticket.priority;
+  if (fromPriority === priority) {
+    return ticket;
+  }
+
+  const updated = await Ticket.findOneAndUpdate(
+    { _id: ticket._id, status: ticket.status },
+    { $set: { priority, lastActivityAt: new Date() } },
+    { new: true }
+  ).exec();
+
+  if (!updated) {
+    const current = await Ticket.findById(ticket._id).lean();
+    if (current && current.status === TICKET_STATUSES.CLOSED) {
+      throw new AppError('TICKET_CLOSED');
+    }
+    throw new AppError('TICKET_INVALID_TRANSITION');
+  }
+
+  await audit.record({
+    actor: user,
+    actorRole: user.role,
+    action: 'TICKET_PRIORITY_CHANGED',
+    targetType: 'TICKET',
+    targetId: updated._id,
+    before: { priority: fromPriority },
+    after: updated,
+    metadata: { fromPriority, toPriority: priority },
+  });
+
+  return loadTicketForUser(user, updated._id);
+}
+
+/**
+ * Submit post-resolution feedback (BE-10, ADD D-14.7, spec 03 §3.2.3).
+ *
+ * Only the complainant who owns a RESOLVED/CLOSED ticket may rate it, once.
+ * The write is a compare-and-set on `feedback.submittedAt: null`, so two
+ * concurrent submissions can never both succeed; the loser gets
+ * `409 FEEDBACK_ALREADY_SUBMITTED`. Feedback survives later reopen/re-resolve.
+ *
+ * @param {object} user fresh request user
+ * @param {string} ticketId
+ * @param {{rating: number, comment?: string}} payload validated body
+ * @returns {Promise<object>} populated ticket detail
+ */
+async function submitFeedback(user, ticketId, { rating, comment } = {}) {
+  const ticket = await loadTicketForUser(user, ticketId);
+
+  // Committee members pass the read gate; feedback is owner-only (ADMIN is
+  // already rejected inside loadTicketForUser, D-12).
+  if (!policy.isTicketOwner(user, ticket)) {
+    throw new ForbiddenError('RBAC_FORBIDDEN');
+  }
+
+  if (!RESOLVED_STATUSES.includes(ticket.status)) {
+    throw new ValidationError('Feedback allowed only on resolved or closed grievances.');
+  }
+
+  const now = new Date();
+  const normalizedComment =
+    typeof comment === 'string' && comment.trim().length > 0 ? comment.trim() : null;
+
+  // D-09 (1): CAS on the ticket row. `feedback.submittedAt: null` makes the
+  // "once per ticket" rule atomic under concurrent submissions.
+  const updated = await Ticket.findOneAndUpdate(
+    {
+      _id: ticket._id,
+      requesterId: user._id,
+      status: { $in: RESOLVED_STATUSES },
+      'feedback.submittedAt': null,
+    },
+    {
+      $set: {
+        'feedback.rating': rating,
+        'feedback.comment': normalizedComment,
+        'feedback.submittedAt': now,
+        lastActivityAt: now,
+      },
+    },
+    { new: true }
+  ).exec();
+
+  if (!updated) {
+    // Explain the lost CAS: an existing submission wins over a status change.
+    const current = await Ticket.findById(ticket._id).lean();
+    if (current && current.feedback && current.feedback.submittedAt) {
+      throw new AppError('FEEDBACK_ALREADY_SUBMITTED');
+    }
+    throw new ValidationError('Feedback allowed only on resolved or closed grievances.');
+  }
+
+  // D-09 (3): audit. D-18 metadata carries the rating only, never the comment.
+  await audit.record({
+    actor: user,
+    actorRole: user.role,
+    action: 'TICKET_FEEDBACK_SUBMITTED',
+    targetType: 'TICKET',
+    targetId: updated._id,
+    before: { status: ticket.status },
+    after: updated,
+    metadata: { rating },
+  });
+
+  return loadTicketForUser(user, updated._id);
+}
+
+/**
+ * Chronological ticket timeline (BE-08/BE-09): STATUS_CHANGE and ASSIGNMENT
+ * entries interleaved ascending by `at`, paginated across both collections.
+ *
+ * Each collection is read up to `skip + limit` rows (any final-page entry must
+ * be within that window of its own collection), merged, sorted and sliced.
+ * ADMIN is rejected by the access gate (D-12).
+ *
+ * @param {object} user
+ * @param {string} ticketId
+ * @param {{skip?: number, limit?: number}} pagination
+ * @returns {Promise<{items: object[], total: number, viewerRole: string}>}
+ */
+async function getHistory(user, ticketId, { skip = 0, limit = 20 } = {}) {
+  // Access gate (also rejects ADMIN).
+  const ticket = await loadTicketForUser(user, ticketId);
+
+  const filter = { ticketId: ticket._id };
+  const window = skip + limit;
+
+  const [statusRows, assignmentRows, statusTotal, assignmentTotal] = await Promise.all([
+    TicketStatusHistory.find(filter)
+      .populate({ path: 'changedById', select: 'name designation role' })
+      .sort({ createdAt: 1, _id: 1 })
+      .limit(window)
+      .lean(),
+    TicketAssignment.find(filter)
+      .populate([
+        { path: 'assignedToId', select: 'name designation role' },
+        { path: 'assignedById', select: 'name designation role' },
+      ])
+      .sort({ createdAt: 1, _id: 1 })
+      .limit(window)
+      .lean(),
+    TicketStatusHistory.countDocuments(filter),
+    TicketAssignment.countDocuments(filter),
+  ]);
+
+  // Stable total order: timestamp, then write order (status row first), then id.
+  const typeOrder = { STATUS_CHANGE: 0, ASSIGNMENT: 1 };
+  const merged = [
+    ...statusRows.map((row) => ({ ...row, type: 'STATUS_CHANGE' })),
+    ...assignmentRows.map((row) => ({ ...row, type: 'ASSIGNMENT' })),
+  ].sort((a, b) => {
+    const delta = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    if (delta !== 0) return delta;
+    const typeDelta = typeOrder[a.type] - typeOrder[b.type];
+    if (typeDelta !== 0) return typeDelta;
+    return String(a._id).localeCompare(String(b._id));
+  });
+
+  return {
+    items: merged.slice(skip, skip + limit),
+    total: statusTotal + assignmentTotal,
+    viewerRole: user.role,
+  };
+}
+
+function getPolicy() {
+  return policy.getPolicy();
+}
+
 module.exports = {
   ACTIVE_STATUSES,
+  assign,
   buildListFilter,
+  countsForStats,
   create,
   getById,
   list,
   nextTicketNumber,
   resolvePriority,
+  setPriority,
+  submitFeedback,
   summary,
+  transition,
+  getHistory,
+  getPolicy,
 };

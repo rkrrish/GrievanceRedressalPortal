@@ -1,5 +1,7 @@
 import { createElement } from 'react';
-import AdminPanelStub from './AdminPanelStub';
+import AuditLogsPanel from './panels/AuditLogsPanel';
+import CategoriesPanel from './panels/CategoriesPanel';
+import OverviewPanel from './panels/OverviewPanel';
 import UsersPanel from './panels/UsersPanel';
 
 /**
@@ -15,7 +17,7 @@ export const ADMIN_PANELS = [
   {
     path: 'overview',
     label: 'Overview',
-    element: createElement(AdminPanelStub, { title: 'System Stats', ticket: 'FE-11' }),
+    element: createElement(OverviewPanel),
   },
   {
     path: 'users',
@@ -25,12 +27,12 @@ export const ADMIN_PANELS = [
   {
     path: 'categories',
     label: 'Categories',
-    element: createElement(AdminPanelStub, { title: 'Categories', ticket: 'FE-10' }),
+    element: createElement(CategoriesPanel),
   },
   {
     path: 'audit-logs',
     label: 'Audit Logs',
-    element: createElement(AdminPanelStub, { title: 'Audit Logs', ticket: 'FE-11' }),
+    element: createElement(AuditLogsPanel),
   },
 ];
 

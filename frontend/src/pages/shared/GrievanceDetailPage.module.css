@@ -1,0 +1,92 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.mainColumn,
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Stable extension points filled by FE-05 (conversation), FE-06/FE-07
+   (action panel) and FE-08 (attachments). Intentionally empty in FE-04. */
+.slot {
+  display: contents;
+}
+
+.backLink {
+  align-self: flex-start;
+  color: var(--color-royal-accent);
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-button-weight);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.stateText {
+  color: var(--color-text-primary);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+}
+
+.stateActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.skeletonLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.skeletonColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.skeletonBar {
+  width: 40%;
+  height: 24px;
+  border-radius: var(--radius-control);
+  background-color: var(--color-border);
+}
+
+.skeletonCard {
+  height: 180px;
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface-card);
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 900px) {
+  .layout,
+  .skeletonLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

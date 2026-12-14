@@ -114,7 +114,15 @@ describe('BE-06 grievance submission & complainant views', () => {
     expect(detail.createdAt).toEqual(expect.any(String));
     expect(detail.lastActivityAt).toEqual(expect.any(String));
     expect(detail.complainant).toBeUndefined();
-    expect(detail.actions).toBeUndefined();
+    expect(detail.actions).toMatchObject({
+      allowedTransitions: [],
+      canAssign: false,
+      canChangePriority: false,
+      canPostPublicReply: true,
+      canPostInternalNote: false,
+      canUploadAttachment: true,
+      canSubmitFeedback: false,
+    });
 
     // D-15: omitted priority ⇒ category default.
     const academic = await request(app)
@@ -451,7 +459,7 @@ describe('BE-06 grievance submission & complainant views', () => {
     expect(invalidStatus.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  test('AC-6: GET /tickets/:id enforces ownership and returns the detail DTO without actions', async () => {
+  test('AC-6: GET /tickets/:id enforces ownership and returns the detail DTO with actions', async () => {
     await seedDatabase();
     const studentA = await loginAs(ROLES.STUDENT, {}, app);
     const studentB = await loginAs(ROLES.STUDENT, {}, app);
@@ -481,7 +489,15 @@ describe('BE-06 grievance submission & complainant views', () => {
       reopenCount: 0,
       feedback: null,
     });
-    expect(own.body.data.actions).toBeUndefined();
+    expect(own.body.data.actions).toMatchObject({
+      allowedTransitions: [],
+      canAssign: false,
+      canChangePriority: false,
+      canPostPublicReply: true,
+      canPostInternalNote: false,
+      canUploadAttachment: true,
+      canSubmitFeedback: false,
+    });
     expect(own.body.data.complainant).toBeUndefined();
 
     const foreign = await request(app)

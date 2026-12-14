@@ -31,6 +31,12 @@ export async function get(ticketId) {
   return unwrapData(response);
 }
 
-const ticketsApi = { list, summary, create, get };
+/** GET /tickets/:ticketId/history → { items: HistoryEntry[], meta } (ascending) */
+export async function history(ticketId, params = {}) {
+  const response = await axiosClient.get(`/tickets/${ticketId}/history`, { params });
+  return unwrapList(response);
+}
+
+const ticketsApi = { list, summary, create, get, history };
 
 export default ticketsApi;

@@ -7,10 +7,13 @@
  */
 const express = require('express');
 const { ok } = require('../../shared/response');
+const audit = require('../../modules/audit');
 const auth = require('../../modules/auth');
 const users = require('../../modules/users');
 const catalog = require('../../modules/catalog');
 const tickets = require('../../modules/tickets');
+const conversations = require('../../modules/conversations');
+const reporting = require('../../modules/reporting');
 
 function healthHandler(_req, res) {
   return ok(res, {
@@ -27,8 +30,11 @@ const router = express.Router();
 router.use('/auth', auth.router);
 router.use('/users', users.router);
 router.use('/admin', users.adminRouter);
+router.use('/admin', audit.adminRouter);
+router.use('/admin', reporting.router);
 router.use(catalog.router);
 router.use(tickets.router);
+router.use(conversations.router);
 
 module.exports = {
   router,

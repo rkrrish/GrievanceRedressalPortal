@@ -4,7 +4,7 @@
  *
  * Services never touch req/res; errors are thrown as AppError instances.
  */
-const { ROLES, COMMITTEE_ROLES } = require('../../constants/roles');
+const { ROLES, ROLE_VALUES, COMMITTEE_ROLES } = require('../../constants/roles');
 const { AppError, NotFoundError, ValidationError } = require('../../shared/AppError');
 const { assertPasswordPolicy, hashPassword } = require('../../shared/password');
 const { parsePagination } = require('../../shared/pagination');
@@ -497,11 +497,35 @@ async function findPublicProfiles(ids = []) {
   );
 }
 
+/**
+ * Global user aggregates for the ADMIN stats endpoint (BE-13, D.1
+ * `AdminStats`). `byRole` counts every account (active + inactive) and is
+ * zero-filled for all five roles.
+ *
+ * @returns {Promise<{active: number, inactive: number, byRole: object}>}
+ */
+async function countsForStats() {
+  const [active, inactive, roleRows] = await Promise.all([
+    User.countDocuments({ isActive: true }),
+    User.countDocuments({ isActive: false }),
+    User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
+  ]);
+
+  const byRole = {};
+  for (const role of ROLE_VALUES) byRole[role] = 0;
+  for (const row of roleRows) {
+    if (byRole[row._id] !== undefined) byRole[row._id] = row.count;
+  }
+
+  return { active, inactive, byRole };
+}
+
 module.exports = {
   normalizeEmail,
   findById,
   findByEmail,
   findFirstAdmin,
+  countsForStats,
   createUser,
   updateSelf,
   recordLogin,

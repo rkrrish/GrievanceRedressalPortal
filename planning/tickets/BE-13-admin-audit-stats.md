@@ -12,12 +12,12 @@ ADMIN can browse/filter immutable audit logs, export them (CSV/JSON), and read a
 New module `modules/reporting/` (stats aggregation; may query via `tickets`/`users` public count functions — add `tickets.countsForStats()` and `users.countsForStats()` to their interfaces).
 
 ## Acceptance criteria
-- [ ] List filters combine; `from/to` ISO dates inclusive; newest first; `actor` populated as `{id,name,role}`.
-- [ ] Export honors same filters, cap 10,000, `X-Export-Truncated` header, CSV per D-21 (BOM, quoting, formula-injection prefix, filename header). JSON export is an array of `AuditLog`.
-- [ ] `/admin/stats` ⇒ `AdminStats` shape with zero-filled `byStatus`/`byPriority`, per-committee counts, user active/inactive/by-role.
-- [ ] Non-admin (any other role) ⇒ `403 RBAC_FORBIDDEN` on all three.
-- [ ] Audit rows produced by earlier tickets are visible; **no row contains** `subject`, `description`, `body`, `passwordHash` (scan test over rows produced by a scripted mini-scenario).
-- [ ] Exporting writes **no** audit row mutation; export itself is not audited (keep logs append-only and noise-free).
+- [x] List filters combine; `from/to` ISO dates inclusive; newest first; `actor` populated as `{id,name,role}`.
+- [x] Export honors same filters, cap 10,000, `X-Export-Truncated` header, CSV per D-21 (BOM, quoting, formula-injection prefix, filename header). JSON export is an array of `AuditLog`.
+- [x] `/admin/stats` ⇒ `AdminStats` shape with zero-filled `byStatus`/`byPriority`, per-committee counts, user active/inactive/by-role.
+- [x] Non-admin (any other role) ⇒ `403 RBAC_FORBIDDEN` on all three.
+- [x] Audit rows produced by earlier tickets are visible; **no row contains** `subject`, `description`, `body`, `passwordHash` (scan test over rows produced by a scripted mini-scenario).
+- [x] Exporting writes **no** audit row mutation; export itself is not audited (keep logs append-only and noise-free).
 
 ## Files touched
 `modules/audit/*`, `modules/reporting/*`, `modules/tickets/index.js`, `modules/users/index.js`, tests.

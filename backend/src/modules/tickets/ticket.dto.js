@@ -7,11 +7,13 @@
  * - COMMITTEE_FACULTY: full complainant profile, actors with ids;
  * - ADMIN: metadata-only list items built by `toAdminTicketListItem` (D-12).
  *
- * `attachments` stays `[]` until BE-12 and `actions` arrives with BE-08.
+ * `attachments` is embedded by `tickets.getById` from the conversations module
+ * (BE-12); `actions` arrives with BE-08.
  */
 
 const { ROLES } = require('../../constants/roles');
 const { asId, toPlain, toActor } = require('./actor.dto');
+const policy = require('./ticket.policy');
 
 function isoTimestamp(value) {
   if (!value) return null;
@@ -171,31 +173,127 @@ function toFeedback(feedback) {
   };
 }
 
+function buildActions(ticket, viewer) {
+  if (!viewer || !ticket) {
+    return {
+      allowedTransitions: [],
+      canAssign: false,
+      canChangePriority: false,
+      canPostPublicReply: false,
+      canPostInternalNote: false,
+      canUploadAttachment: false,
+      canSubmitFeedback: false,
+    };
+  }
+
+  return {
+    allowedTransitions: policy.allowedTransitions(viewer, ticket),
+    canAssign: policy.canAssign(viewer, ticket),
+    canChangePriority: policy.canChangePriority(viewer, ticket),
+    canPostPublicReply: policy.canPostMessage(viewer, ticket, false),
+    canPostInternalNote: policy.canPostMessage(viewer, ticket, true),
+    canUploadAttachment: policy.canUpload(viewer, ticket),
+    canSubmitFeedback: policy.canSubmitFeedback(viewer, ticket),
+  };
+}
+
 /**
  * Map a populated ticket document to the ADD D.1 `TicketDetail` DTO.
  *
  * @param {object} ticket populated ticket document or plain object
- * @param {{viewerRole?: string}} [options]
+ * @param {{viewerRole?: string, viewer?: object}} [options]
  * @returns {object|null}
  */
 function toTicketDetail(ticket, options = {}) {
   const raw = toPlain(ticket);
   if (!raw) return null;
 
+  const viewer = options.viewer || null;
+  const viewerRole = options.viewerRole || viewer?.role;
+
   return {
-    ...toTicketListItem(ticket, options),
+    ...toTicketListItem(ticket, { ...options, viewerRole }),
     description: raw.description,
-    resolution: toResolution(raw, options),
+    resolution: toResolution(raw, { viewerRole }),
     closedAt: isoTimestamp(raw.closedAt),
     reopenCount: raw.reopenCount ?? 0,
     feedback: toFeedback(raw.feedback),
-    attachments: [],
+    attachments: Array.isArray(raw.attachments) ? raw.attachments : [],
+    actions: buildActions(ticket, viewer),
   };
+}
+
+/**
+ * Map a TicketStatusHistory row to the ADD D.1 STATUS_CHANGE HistoryEntry.
+ *
+ * @param {object} entry populated history document or plain object
+ * @param {{viewerRole?: string}} [options]
+ * @returns {object|null}
+ */
+function toStatusHistoryEntry(entry, { viewerRole } = {}) {
+  const raw = toPlain(entry);
+  if (!raw) return null;
+
+  // System rows render as {name:'System', role:'SYSTEM'} (D-06/D-19).
+  const actorSource =
+    raw.changedByRole === 'SYSTEM'
+      ? { name: 'System', role: 'SYSTEM' }
+      : raw.changedById;
+
+  return {
+    type: 'STATUS_CHANGE',
+    at: isoTimestamp(raw.createdAt),
+    actor: toActor(actorSource, { viewerRole }),
+    fromStatus: raw.fromStatus ?? null,
+    toStatus: raw.toStatus,
+    reason: raw.reason ?? null,
+  };
+}
+
+/**
+ * Map a TicketAssignment row to the ADD D.1 ASSIGNMENT HistoryEntry.
+ *
+ * Both actors go through `toActor`, so a COMMITTEE_STUDENT caller receives
+ * the D-19 masked shape (no ids).
+ *
+ * @param {object} entry populated assignment document or plain object
+ * @param {{viewerRole?: string}} [options]
+ * @returns {object|null}
+ */
+function toAssignmentHistoryEntry(entry, { viewerRole } = {}) {
+  const raw = toPlain(entry);
+  if (!raw) return null;
+
+  return {
+    type: 'ASSIGNMENT',
+    at: isoTimestamp(raw.createdAt),
+    actor: toActor(raw.assignedById, { viewerRole }),
+    assignedTo: toActor(raw.assignedToId, { viewerRole }),
+    note: raw.note ?? null,
+  };
+}
+
+/**
+ * Dispatch a merged timeline row to its HistoryEntry DTO.
+ *
+ * @param {object} entry row tagged with `type` by the service
+ * @param {{viewerRole?: string}} [options]
+ * @returns {object|null}
+ */
+function toHistoryEntry(entry, options = {}) {
+  if (!entry) return null;
+  return entry.type === 'ASSIGNMENT'
+    ? toAssignmentHistoryEntry(entry, options)
+    : toStatusHistoryEntry(entry, options);
 }
 
 module.exports = {
   toAdminTicketListItem,
+  toAssignmentHistoryEntry,
   toComplainant,
+  toHistoryEntry,
   toTicketListItem,
   toTicketDetail,
+  toStatusHistoryEntry,
+  buildActions,
 };

@@ -7,6 +7,7 @@
 const { z } = require('zod');
 const { paginationSchema } = require('../../shared/pagination');
 const {
+  TICKET_STATUSES,
   TICKET_STATUS_VALUES,
   TICKET_PRIORITY_VALUES,
 } = require('../../constants/ticketStatus');
@@ -96,10 +97,69 @@ const ticketSummaryQuerySchema = z
   })
   .passthrough();
 
+const transitionBodySchema = z
+  .object({
+    toStatus: z.enum([...TICKET_STATUS_VALUES], {
+      errorMap: () => ({ message: 'A valid target status is required.' }),
+    }),
+    reason: z.string().trim().min(15).max(1000).optional(),
+    resolutionSummary: z.string().trim().min(20).max(3000).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      (value.toStatus === TICKET_STATUSES.REOPENED ||
+        value.toStatus === TICKET_STATUSES.WAITING_FOR_INFORMATION) &&
+      !value.reason
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['reason'],
+        message: 'Reason is required (15-1000 characters).',
+      });
+    }
+
+    if (value.toStatus === TICKET_STATUSES.RESOLVED && !value.resolutionSummary) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['resolutionSummary'],
+        message: 'Resolution summary is required (20-3000 characters).',
+      });
+    }
+  });
+
+const assignmentBodySchema = z.object({
+  assignedToId: objectIdSchema,
+  note: z.string().trim().max(500, 'Note must be at most 500 characters.').optional(),
+});
+
+const priorityBodySchema = z.object({
+  priority: z.enum([...TICKET_PRIORITY_VALUES], {
+    errorMap: () => ({ message: 'A valid priority is required.' }),
+  }),
+});
+
+// BE-10 / spec 03 §3.5: integer 1–5 rating, optional trimmed comment ≤1000.
+const feedbackBodySchema = z.object({
+  rating: z
+    .number({ invalid_type_error: 'Rating must be a number.' })
+    .int('Rating must be an integer.')
+    .min(1, 'Rating must be between 1 and 5.')
+    .max(5, 'Rating must be between 1 and 5.'),
+  comment: z
+    .string()
+    .trim()
+    .max(1000, 'Comment must be at most 1000 characters.')
+    .optional(),
+});
+
 module.exports = {
   objectIdSchema,
   createTicketSchema,
   ticketIdParamsSchema,
   ticketListQuerySchema,
   ticketSummaryQuerySchema,
+  transitionBodySchema,
+  assignmentBodySchema,
+  priorityBodySchema,
+  feedbackBodySchema,
 };
