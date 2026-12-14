@@ -10,6 +10,8 @@ import GalleryPage from './pages/dev/GalleryPage';
 import LoginPage from './pages/auth/LoginPage';
 import ChangePasswordPage from './pages/auth/ChangePasswordPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import AdminWorkspace from './pages/admin/AdminWorkspace';
+import { ADMIN_PANELS } from './pages/admin/adminPanels';
 
 const GALLERY_ENABLED = import.meta.env.DEV;
 const GALLERY_USER = { name: 'Gallery User', role: ROLES.STUDENT };
@@ -89,11 +91,12 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
-            <Route path="/admin" element={<Navigate to="/admin/overview" replace />} />
-            <Route path="/admin/overview" element={<ComingSoon title="System Overview" ticket="FE-09" />} />
-            <Route path="/admin/users" element={<ComingSoon title="User Management" ticket="FE-09" />} />
-            <Route path="/admin/categories" element={<ComingSoon title="Categories" ticket="FE-10" />} />
-            <Route path="/admin/audit-logs" element={<ComingSoon title="Audit Logs" ticket="FE-11" />} />
+            <Route path="/admin" element={<AdminWorkspace />}>
+              <Route index element={<Navigate to="/admin/overview" replace />} />
+              {ADMIN_PANELS.map((panel) => (
+                <Route key={panel.path} path={panel.path} element={panel.element} />
+              ))}
+            </Route>
           </Route>
         </Route>
       </Route>
