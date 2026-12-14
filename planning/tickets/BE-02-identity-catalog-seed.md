@@ -19,11 +19,11 @@
 - If a user with `ADMIN_EMAIL` exists but is **not** ADMIN and no ADMIN exists, **abort with exit 1** and an explicit message (don't silently skip).
 
 ## Acceptance criteria
-- [ ] Empty DB → 4 committees (codes per D-03), 4 categories with correct `committeeId`/`defaultPriority` (`Ragging`=URGENT), 1 ADMIN (`mustChangePassword:true`, `tokenVersion:0`, `passwordHash` bcrypt-12, `designation:'System Administrator'`, `committeeIds:[]`), 1 `USER_CREATED` audit row with `metadata.source:'seed:init'`.
-- [ ] Second run ⇒ counts unchanged, exit 0, logs "Admin account already exists. Skipping creation."
-- [ ] Missing/weak env ⇒ exit 1 with message, DB untouched.
-- [ ] `User.passwordHash` is `select:false`; `email` unique + lowercase; schema warns of no duplicate indexes.
-- [ ] Integration test runs the seed function (export `runSeed()` for tests; `require.main===module` guard) twice against memory Mongo.
+- [x] Empty DB → 4 committees (codes per D-03), 4 categories with correct `committeeId`/`defaultPriority` (`Ragging`=URGENT), 1 ADMIN (`mustChangePassword:true`, `tokenVersion:0`, `passwordHash` bcrypt-12, `designation:'System Administrator'`, `committeeIds:[]`), 1 `USER_CREATED` audit row with `metadata.source:'seed:init'`.
+- [x] Second run ⇒ counts unchanged, exit 0, logs "Admin account already exists. Skipping creation."
+- [x] Missing/weak env ⇒ exit 1 with message, DB untouched.
+- [x] `User.passwordHash` is `select:false`; `email` unique + lowercase; schema warns of no duplicate indexes.
+- [x] Integration test runs the seed function (export `runSeed()` for tests; `require.main===module` guard) twice against memory Mongo.
 
 ## Files touched
 `modules/users/*`, `modules/catalog/*`, `shared/password.js`, `scripts/seedInit.js`, `package.json` script, tests, `.env.example` (ADMIN_*).

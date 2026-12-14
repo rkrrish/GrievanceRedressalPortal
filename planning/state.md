@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: be01-agent
+> **Last updated:** 2026-12-14 · by: be02-agent
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-02` (BE-01 is DONE). `FE-00` is DONE; `FE-01` still waits on `BE-03`.
+**Startable now:** `BE-03` (BE-02 is DONE). `FE-00` is DONE; `FE-01` still waits on `BE-03`.
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-03** → `BE-04`, `BE-05`, `FE-01` in parallel
@@ -49,7 +49,7 @@ Parallelism guide (after the listed tickets are DONE):
 |---|---|---|---|---|---|---|---|
 | BE-00 | Backend scaffolding & walking skeleton | — | DONE | be00-agent | 2026-12-13 | 2026-12-14 | Walking skeleton green; 8 suites / 23 tests + lint |
 | BE-01 | Audit module & immutability plugin | BE-00 | DONE | be01-agent | 2026-12-14 | 2026-12-14 | Audit module + immutable plugin; 2 new suites / 15 tests + lint |
-| BE-02 | Identity & catalog data + idempotent seed | BE-01 | TODO | | | | |
+| BE-02 | Identity & catalog data + idempotent seed | BE-01 | DONE | be02-agent | 2026-12-14 | 2026-12-14 | Identity/catalog models + idempotent seed; 2 new suites / 12 tests + lint |
 | BE-03 | Auth, session & profile | BE-02 | TODO | | | | |
 | BE-04 | Admin user management | BE-03 | TODO | | | | |
 | BE-05 | Catalog API & committee members | BE-03 | TODO | | | | |
@@ -119,6 +119,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd backend && npm run lint && npm test` — 10 suites / 38 tests green (15 new tests).
 - Surprises / things the next agent must know: unknown `action`/`targetType` are developer errors surfaced as `500 INTERNAL_SERVER_ERROR` (no dedicated API error code exists); `COMMITTEE`/`ATTACHMENT`/`AUTH` have an empty D-18 state whitelist, so their `beforeState`/`afterState` are persisted as `null`; `query()` accepts `action, actorId, actorRole, targetType, targetId, from, to` plus `{page,limit,skip}` (limit capped at 50); `streamForExport()` hard-caps at 10,000 rows. `AUTH_LOGIN_FAILED` writes are best-effort per D-18; all other audit failures propagate.
 
+### BE-02 — Identity & catalog data + idempotent seed — DONE 2026-12-14 — be02-agent
+- What was built: Canonical `User`, `Committee` and `Category` models (D-03/D-04/D-07), a shared bcrypt-12 password helper, minimal `users`/`catalog` module interfaces, and the idempotent `npm run seed:init` script (4 committees, 4 categories, 1 ADMIN + `USER_CREATED` audit row).
+- Files/dirs created: `backend/src/shared/password.js`; `backend/src/modules/users/{user.model,user.service,index}.js`; `backend/src/modules/catalog/{committee.model,category.model,catalog.service,index}.js`; `backend/src/scripts/seedInit.js`; `backend/tests/integration/{seed,identity-models}.test.js`; updated `backend/package.json` (+`bcryptjs`), `backend/package-lock.json`, `backend/.env.example` (ADMIN_* sample values).
+- Commands to verify: `cd backend && npm run lint && npm test` — 12 suites / 50 tests green (2 new suites / 12 new tests).
+- Surprises / next agent must know: `runSeed()` reuses an already-open Mongoose connection (test harness) and only connects/disconnects when `readyState === 0`; CLI exits 0/1 via a `require.main === module` wrapper. `users.createUser()` accepts a plain `password`, enforces the policy and hashes it; `findByEmail`/`findById` expose `{includePassword:true}` because `passwordHash` is `select:false`. `catalog` exports seed-facing `upsertCommittee`/`upsertCategory`; BE-05 should add its router/resolve helpers alongside, not replace them.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -126,8 +132,8 @@ Parallelism guide (after the listed tickets are DONE):
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
 | audit | `record({actor,actorRole,action,targetType,targetId,before,after,metadata,req})→Promise<void>`, `query(filters,{page,limit,skip})→{items,total}`, `streamForExport(filters,cap=10000)→AsyncGenerator` | BE-01 | all (record), BE-13 (query/export) |
-| users | *(planned)* `findById`, `findByEmail`, `createUser`, `updateSelf`, `bumpTokenVersion`, `setPassword`, `listCommitteeMembers`, `findPublicProfiles`, `countsForStats` | BE-02…BE-13 | auth, tickets, reporting |
-| catalog | *(planned)* `router`, `resolveCategoryForTicket`, `getCommitteeRefs` | BE-02/05 | tickets |
+| users | `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12). *(planned: `updateSelf`, `bumpTokenVersion`, `setPassword`, `listCommitteeMembers`, `findPublicProfiles`, `countsForStats`)* | BE-02 | seed (auth/BE-04 later) |
+| catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees`, `findCategoryByName`, `listCategories`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})` | BE-02 | seed; BE-05 adds `router`/`resolveCategoryForTicket`/`getCommitteeRefs` |
 | auth | *(planned)* `router`, `authenticate`, `requireRole` | BE-03 | all routes |
 | tickets | *(planned)* `router`, `autoCloseExpired`, `loadTicketForUser`, `transition`, `getPolicy`, `countsForStats` | BE-06…BE-13 | conversations, reporting |
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
@@ -144,6 +150,10 @@ Parallelism guide (after the listed tickets are DONE):
 **Config / constants** — `config/env.js` exports the validated frozen env incl. `CORS_ORIGINS`; `config/db.js` exports `connectDb(uri?, options?)`, `disconnectDb()`, `connectionState()`; constants `ROLES/ROLE_VALUES/COMMITTEE_ROLES/COMPLAINANT_ROLES`, `TICKET_STATUSES/TICKET_STATUS_VALUES/TICKET_TRANSITIONS (empty placeholder)/TICKET_PRIORITIES`, `ERROR_CODES/getErrorDefinition`, `AUDIT_ACTIONS/AUDIT_ACTION_VALUES`.
 
 **Immutability (`shared/enforceImmutability.js`, BE-01)** — `enforceImmutability(schema, {message?})` attaches pre-hooks that reject query `updateOne/updateMany/findOneAndUpdate/findOneAndReplace/replaceOne/deleteOne/deleteMany/findOneAndDelete`, document `save()` when existing, document `updateOne/deleteOne`, and non-insert `bulkWrite` with 409 `IMMUTABLE_RECORD`. `create/insertMany/insert-only bulkWrite` still work. Attach with `schema.plugin(enforceImmutability)` to every append-only model.
+
+**Password (`shared/password.js`, BE-02)** — `BCRYPT_ROUNDS` (12), `PASSWORD_POLICY_REGEX`, `PASSWORD_POLICY_MESSAGE`, `assertPasswordPolicy(password)` (throws 400 `VALIDATION_ERROR`), `hashPassword(password, rounds=12)`, `comparePassword(password, passwordHash) → Promise<boolean>`.
+
+**Seed (`src/scripts/seedInit.js`, BE-02)** — `runSeed(env?) → Promise<{committees,categories,adminCreated}>` exported for tests; CLI (`npm run seed:init`) wraps it with `require.main === module` and exits 0/1. Reuses an open Mongoose connection; validates only `MONGO_URI`/`ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` (policy-checked) plus optional `ADMIN_FULL_NAME`.
 
 **Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
 
@@ -187,6 +197,7 @@ Parallelism guide (after the listed tickets are DONE):
 |---|---|---|---|---|---|
 | 1 | 2026-12-13 | deepseek-v4.1-flash (FE-00) | Spec 04 §4.1.1 names `--color-navy-dark` (#0F234A) as the footer background, but §4.3.2 and the FE-00 acceptance criteria use #0B1933 for the footer. | Tokenised the wireframe value as `--color-footer-bg: #0B1933` and used it for the footer; `--color-navy-dark` (#0F234A) remains the nav bar. | No |
 | 2 | 2026-12-14 | be00-agent (BE-00) | D-24 calls its env list "full", but BE-00 AC-6 requires testing the global limiter with a low limit "via env override"; no rate-limit variables are listed. | Added optional `RATE_LIMIT_MAX` (default 300) and `RATE_LIMIT_WINDOW_MS` (default 900000) to `config/env.js`; `.env.example` lists them commented. D-16 values remain the defaults, so no behaviour changes for normal runs. | No (non-blocking) |
+| 3 | 2026-12-14 | be02-agent (BE-02) | The seed must validate only `MONGO_URI/ADMIN_EMAIL/ADMIN_INITIAL_PASSWORD` (not `JWT_SECRET`), but the audit module transitively imports `shared/logger.js`, whose top-level `require('../config/env')` fails without `JWT_SECRET`. | `seedInit.js` lazily loads `modules/audit` after supplying a process-local placeholder `JWT_SECRET` **only when one is absent**; the seed never validates or uses JWT signing. BE-02 deliberately does not edit BE-00's logger/env files. | No (non-blocking; may be removed if the logger is later made env-lazy) |
 
 ---
 
@@ -199,7 +210,8 @@ Parallelism guide (after the listed tickets are DONE):
 ### Known issues
 - FE-00: Vitest prints React Router v6 `v7_startTransition` / `v7_relativeSplatPath` future-flag warnings to stderr. Harmless; suites pass. Opt in only when upgrading to router v7.
 - BE-00: when `mongodb-memory-server` falls back to a system `mongod` whose version differs from its default (e.g. 8.0.40 vs 7.0.24) it prints a non-fatal “Possible version conflict / Using SystemBinary” warning. Tests pass; set `MONGOMS_SYSTEM_BINARY`/`MONGOMS_VERSION` to silence it.
-- BE-01: only `AuditLog` currently uses `enforceImmutability`. BE-02/BE-06 must attach the same plugin to `TicketStatusHistory`, `TicketAssignment` and `TicketMessage` when those schemas are created (D-08). Audit HTTP routes are intentionally absent until BE-13.
+- BE-01: only `AuditLog` currently uses `enforceImmutability`. BE-02 added no append-only models; BE-06 must attach the same plugin to `TicketStatusHistory`, `TicketAssignment` and `TicketMessage` when those schemas are created (D-08). Audit HTTP routes are intentionally absent until BE-13.
+- BE-02: `seedInit.js` sets a process-local placeholder `JWT_SECRET` only when none is supplied, because `shared/logger.js` (BE-00) eagerly loads `config/env`. No token is signed and nothing is persisted; see §6 row 3. Remove this workaround if logger/env is made lazy later.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -212,6 +224,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-13 | deepseek-v4.1-flash | FE-00 | Frontend scaffold + design system delivered; lint/test/build green; FE-00 DONE. Ready queue now BE-00. |
 | 2026-12-14 | be00-agent | BE-00 | Backend walking skeleton delivered; lint + 8 suites / 23 tests green; manual boot/health/404 verified. Ready queue now BE-01. |
 | 2026-12-14 | be01-agent | BE-01 | Audit module + immutable plugin delivered; lint + 10 suites / 38 tests green. Ready queue now BE-02. |
+| 2026-12-14 | be02-agent | BE-02 | Identity/catalog models + bcrypt-12 password helper + idempotent seed delivered; lint + 12 suites / 50 tests green. Ready queue now BE-03. |
 
 ---
 
