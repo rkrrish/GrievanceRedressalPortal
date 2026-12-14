@@ -168,3 +168,147 @@
   color: var(--color-text-muted);
   font-size: var(--text-subtitle-size);
 }
+
+/* ---- Conversation thread & composer (FE-05) ---- */
+
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.conversationState {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) 0;
+}
+
+.conversationError {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.loadEarlier {
+  display: flex;
+  justify-content: center;
+}
+
+.messageList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messageItem {
+  margin: 0;
+}
+
+.publicMessage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.messageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-subtitle-size);
+  line-height: var(--text-subtitle-line-height);
+}
+
+.messageAuthor {
+  color: var(--color-text-primary);
+  font-weight: var(--text-button-weight);
+}
+
+.messageMeta {
+  color: var(--color-text-muted);
+}
+
+.complainantMarker {
+  color: var(--color-royal-accent);
+  font-weight: var(--text-button-weight);
+}
+
+.messageTime {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-subtitle-size);
+}
+
+.messageBody {
+  color: var(--color-text-primary);
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.composerTextarea {
+  width: 100%;
+  min-height: 104px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-card);
+  color: var(--color-input-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-input-size);
+  line-height: var(--text-input-line-height);
+  resize: vertical;
+}
+
+.composerTextarea:focus {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.visibilityGroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.visibilityLegend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.radioLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--text-body-size);
+  cursor: pointer;
+}
+
+.composerActions {
+  display: flex;
+  justify-content: flex-end;
+}
