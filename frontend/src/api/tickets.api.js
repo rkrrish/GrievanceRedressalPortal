@@ -49,6 +49,28 @@ export async function postMessage(ticketId, payload) {
   return unwrapData(response);
 }
 
-const ticketsApi = { list, summary, create, get, history, messages, postMessage };
+/** POST /tickets/:ticketId/transitions → TicketDetail */
+export async function transition(ticketId, payload) {
+  const response = await axiosClient.post(`/tickets/${ticketId}/transitions`, payload);
+  return unwrapData(response);
+}
+
+/** POST /tickets/:ticketId/feedback → { feedback } */
+export async function feedback(ticketId, payload) {
+  const response = await axiosClient.post(`/tickets/${ticketId}/feedback`, payload);
+  return unwrapData(response);
+}
+
+const ticketsApi = {
+  list,
+  summary,
+  create,
+  get,
+  history,
+  messages,
+  postMessage,
+  transition,
+  feedback,
+};
 
 export default ticketsApi;

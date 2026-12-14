@@ -11,12 +11,12 @@ Complainants can Confirm & Close, Reopen (with reason) and submit star feedback 
 `components/ticket/complainant/{ComplainantActions,ReopenDialog,FeedbackForm}.jsx` mounted in `ActionPanelSlot` when the viewer is the complainant; `api/tickets.api.js` (`transition`, `feedback`).
 
 ## Acceptance criteria
-- [ ] `Confirm & Close` shown iff `actions.allowedTransitions` has `CLOSED`; `Reopen Grievance` iff has `REOPENED` (separated ≥16px from the close button, secondary/danger style); no hard-coded 7-day logic in React.
-- [ ] Reopen opens a modal with reason (15–1000 chars, counter); on `409 TICKET_REOPEN_POLICY_VIOLATION` shows the server message and refreshes the page state.
-- [ ] Confirm & Close uses a lightweight confirm modal; success ⇒ `reload()` and status "CLOSED".
-- [ ] Feedback form (1–5 star control keyboard-accessible + optional comment ≤1000) shown iff `actions.canSubmitFeedback`; after submit shows read-only rating; `409 FEEDBACK_ALREADY_SUBMITTED` handled gracefully.
-- [ ] Buttons disabled while pending; no double submit.
-- [ ] RTL tests with action fixtures for each state (RESOLVED / CLOSED / REOPENED / IN_PROGRESS) asserting which controls render.
+- [x] `Confirm & Close` shown iff `actions.allowedTransitions` has `CLOSED`; `Reopen Grievance` iff has `REOPENED` (separated ≥16px from the close button, secondary/danger style); no hard-coded 7-day logic in React.
+- [x] Reopen opens a modal with reason (15–1000 chars, counter); on `409 TICKET_REOPEN_POLICY_VIOLATION` shows the server message and refreshes the page state.
+- [x] Confirm & Close uses a lightweight confirm modal; success ⇒ `reload()` and status "CLOSED".
+- [x] Feedback form (1–5 star control keyboard-accessible + optional comment ≤1000) shown iff `actions.canSubmitFeedback`; after submit shows read-only rating; `409 FEEDBACK_ALREADY_SUBMITTED` handled gracefully.
+- [x] Buttons disabled while pending; no double submit.
+- [x] RTL tests with action fixtures for each state (RESOLVED / CLOSED / REOPENED / IN_PROGRESS) asserting which controls render.
 
 ## Files touched
 `frontend/src/components/ticket/complainant/*`, `api/tickets.api.js`, `pages/shared/GrievanceDetailPage.jsx` (slot wiring).

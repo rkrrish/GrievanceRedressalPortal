@@ -7,7 +7,8 @@ import CaseDetailsCard from '../../components/ticket/CaseDetailsCard';
 import CaseHeader from '../../components/ticket/CaseHeader';
 import CaseMetaPanel from '../../components/ticket/CaseMetaPanel';
 import ConversationThread from '../../components/ticket/ConversationThread';
-import { ROLES } from '../../constants/roles';
+import ComplainantActions from '../../components/ticket/complainant/ComplainantActions';
+import { COMPLAINANT_ROLES, ROLES } from '../../constants/roles';
 import { useAuth } from '../../context/AuthContext';
 import useTicket from '../../hooks/useTicket';
 import { roleHome } from '../../utils/roleHome';
@@ -33,8 +34,15 @@ function ConversationSlot({ ticket, reload }) {
   );
 }
 
-function ActionPanelSlot({ ticket: _ticket, reload: _reload }) {
-  return <div className={styles.slot} data-slot="actions" />;
+function ActionPanelSlot({ ticket, reload }) {
+  const { role } = useAuth();
+  return (
+    <div className={styles.slot} data-slot="actions">
+      {COMPLAINANT_ROLES.includes(role) ? (
+        <ComplainantActions ticket={ticket} reload={reload} />
+      ) : null}
+    </div>
+  );
 }
 
 function AttachmentsSlot({ ticket: _ticket, reload: _reload }) {
