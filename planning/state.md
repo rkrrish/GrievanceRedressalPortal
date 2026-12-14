@@ -66,7 +66,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
-| FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
+| FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | IN_PROGRESS | fe02-agent | 2026-12-14 | | |
 | FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
 | FE-05 | Conversation thread | FE-04, BE-11 | TODO | | | | |
