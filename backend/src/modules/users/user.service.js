@@ -9,6 +9,7 @@ const { AppError, NotFoundError, ValidationError } = require('../../shared/AppEr
 const { assertPasswordPolicy, hashPassword } = require('../../shared/password');
 const { parsePagination } = require('../../shared/pagination');
 const { User } = require('./user.model');
+const { toCommitteeMember } = require('./user.dto');
 
 function normalizeEmail(email) {
   return String(email || '')
@@ -437,6 +438,28 @@ async function resetAdminUserPassword({ userId, temporaryPassword } = {}) {
   return { user, before };
 }
 
+/**
+ * List the assignable members of one committee (BE-05, ADD D.2/G-04).
+ *
+ * Only active `COMMITTEE_STUDENT` / `COMMITTEE_FACULTY` users whose
+ * `committeeIds` contains the committee are returned, mapped to the
+ * `CommitteeMember` DTO (never email or other personal fields).
+ *
+ * @param {string|import('mongoose').Types.ObjectId} committeeId
+ * @returns {Promise<Array<{id: string, name: string, designation: string, role: string}>>}
+ */
+async function listCommitteeMembers(committeeId) {
+  if (!committeeId) return [];
+
+  const members = await User.find({
+    committeeIds: committeeId,
+    isActive: true,
+    role: { $in: COMMITTEE_ROLES },
+  }).sort({ name: 1, _id: 1 });
+
+  return members.map(toCommitteeMember);
+}
+
 module.exports = {
   normalizeEmail,
   findById,
@@ -452,4 +475,5 @@ module.exports = {
   listAdminUsers,
   updateAdminUser,
   resetAdminUserPassword,
+  listCommitteeMembers,
 };

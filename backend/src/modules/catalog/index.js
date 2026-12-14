@@ -1,8 +1,9 @@
 /**
- * Catalog module public interface (BE-02).
+ * Catalog module public interface (BE-02/BE-05).
  *
- * Other modules import only this file (ADD D-10). Routers and ticket-facing
- * resolution helpers are added by BE-05.
+ * Other modules import only this file (ADD D-10). The router owns
+ * `/committees` and `/categories`; ticket code uses
+ * `resolveCategoryForTicket` and `getCommitteeRefs`.
  */
 const { COMMITTEE_CODES } = require('./committee.model');
 const {
@@ -12,7 +13,10 @@ const {
   listCategories,
   upsertCommittee,
   upsertCategory,
+  resolveCategoryForTicket,
+  getCommitteeRefs,
 } = require('./catalog.service');
+const { router } = require('./catalog.routes');
 
 module.exports = {
   COMMITTEE_CODES,
@@ -22,4 +26,7 @@ module.exports = {
   listCategories,
   upsertCommittee,
   upsertCategory,
+  resolveCategoryForTicket,
+  getCommitteeRefs,
+  router,
 };
