@@ -7,6 +7,8 @@ import CaseDetailsCard from '../../components/ticket/CaseDetailsCard';
 import CaseHeader from '../../components/ticket/CaseHeader';
 import CaseMetaPanel from '../../components/ticket/CaseMetaPanel';
 import ConversationThread from '../../components/ticket/ConversationThread';
+import AttachmentList from '../../components/ticket/AttachmentList';
+import AttachmentUploader from '../../components/ticket/AttachmentUploader';
 import ComplainantActions from '../../components/ticket/complainant/ComplainantActions';
 import CommitteeActions from '../../components/ticket/committee/CommitteeActions';
 import { COMMITTEE_ROLES, COMPLAINANT_ROLES, ROLES } from '../../constants/roles';
@@ -49,8 +51,15 @@ function ActionPanelSlot({ ticket, reload }) {
   );
 }
 
-function AttachmentsSlot({ ticket: _ticket, reload: _reload }) {
-  return <div className={styles.slot} data-slot="attachments" />;
+function AttachmentsSlot({ ticket, reload }) {
+  return (
+    <div className={styles.slot} data-slot="attachments">
+      <AttachmentList attachments={ticket.attachments ?? []} />
+      {ticket.actions?.canUploadAttachment ? (
+        <AttachmentUploader ticket={ticket} onUploaded={reload} />
+      ) : null}
+    </div>
+  );
 }
 
 function DetailSkeleton({ backTo }) {

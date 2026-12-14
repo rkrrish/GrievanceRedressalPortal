@@ -8,6 +8,7 @@ import AccentCard from '../../components/ui/AccentCard';
 import Button from '../../components/ui/Button';
 import FormField from '../../components/ui/FormField';
 import InlineAlert from '../../components/ui/InlineAlert';
+import FileDropField from '../../components/ticket/FileDropField';
 import styles from './NewGrievancePage.module.css';
 
 const SUBJECT_MIN = 10;
@@ -86,6 +87,8 @@ export default function NewGrievancePage() {
   const [priority, setPriority] = useState('');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
+  const [files, setFiles] = useState([]);
+  const [fileError, setFileError] = useState(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -151,6 +154,22 @@ export default function NewGrievancePage() {
         categoryId,
         ...(priority ? { priority } : {}),
       });
+
+      if (files.length > 0) {
+        try {
+          await ticketsApi.uploadAttachments(ticket.id, files);
+        } catch {
+          navigate(`/tickets/${ticket.id}`, {
+            state: {
+              flash: {
+                variant: 'error',
+                message: 'Grievance submitted; attachments failed — retry below',
+              },
+            },
+          });
+          return;
+        }
+      }
 
       navigate(`/tickets/${ticket.id}`, {
         state: {
@@ -296,6 +315,15 @@ export default function NewGrievancePage() {
               {description.length}/{DESCRIPTION_MAX}
             </span>
           </FormField>
+
+          <FileDropField
+            id="new-ticket-attachments"
+            files={files}
+            onChange={setFiles}
+            error={fileError}
+            onValidationError={setFileError}
+            disabled={submitting}
+          />
 
           <div className={styles.actions}>
             <Button variant="secondary" onClick={() => navigate('/dashboard')} disabled={submitting}>

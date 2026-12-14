@@ -73,6 +73,41 @@ export async function setPriority(ticketId, payload) {
   return unwrapData(response);
 }
 
+function headerValue(headers, name) {
+  if (!headers) return undefined;
+  if (typeof headers.get === 'function') return headers.get(name) ?? undefined;
+  const key = Object.keys(headers).find((candidate) => candidate.toLowerCase() === name);
+  return key ? headers[key] : undefined;
+}
+
+/** POST /tickets/:ticketId/attachments → Attachment[] */
+export async function uploadAttachments(ticketId, files, { isInternal = false } = {}) {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  if (isInternal) {
+    formData.append('isInternal', 'true');
+  }
+  const response = await axiosClient.post(`/tickets/${ticketId}/attachments`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return unwrapData(response);
+}
+
+/** GET /attachments/:attachmentId → { blob, filename } */
+export async function downloadAttachment(attachmentId) {
+  const response = await axiosClient.get(`/attachments/${attachmentId}`, {
+    responseType: 'blob',
+  });
+  const disposition = String(headerValue(response?.headers, 'content-disposition') ?? '');
+  const filenameMatch = /filename="?([^";]+)"?/i.exec(disposition);
+  return {
+    blob: response?.data,
+    filename: filenameMatch ? filenameMatch[1].trim() : null,
+  };
+}
+
 const ticketsApi = {
   list,
   summary,
@@ -85,6 +120,8 @@ const ticketsApi = {
   feedback,
   assign,
   setPriority,
+  uploadAttachments,
+  downloadAttachment,
 };
 
 export default ticketsApi;

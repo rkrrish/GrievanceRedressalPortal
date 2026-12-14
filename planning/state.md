@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: fe07-agent (FE-07 committee workflow actions)
+> **Last updated:** 2026-12-14 · by: fe08-agent (FE-08 attachments UI)
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-14`, `FE-08` (FE-05, FE-06, FE-07, FE-11 DONE; FE-12 waits on all FE + BE-14).
+**Startable now:** `BE-14` (Wave 5 complete: FE-05, FE-06, FE-07, FE-08 DONE; FE-12 waits on BE-14).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -72,7 +72,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-05 | Conversation thread | FE-04, BE-11 | DONE | fe05-agent | 2026-12-14 | 2026-12-14 | Ascending messages + CalloutBox internal notes + role-adaptive composer + Load earlier; 1 new suite / 9 tests, full suite 31/170 + lint + build green |
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | DONE | fe06-agent | 2026-12-14 | 2026-12-14 | Confirm & Close, Reopen modal, keyboard-accessible 1–5 star feedback; 1 new suite / 6 tests, full suite 32/176 + lint + build green |
 | FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | DONE | fe07-agent | 2026-12-14 | 2026-12-14 | Assign, priority, transition buttons + RequestInfo/Resolve modals driven by `actions`; 1 new suite / 4 tests, full suite 33/180 + lint + build green |
-| FE-08 | Attachments UI | FE-02, FE-04, BE-12 | TODO | | | | |
+| FE-08 | Attachments UI | FE-02, FE-04, BE-12 | DONE | fe08-agent | 2026-12-14 | 2026-12-14 | `FileDropField`, `AttachmentList`, `AttachmentUploader`, two-step create + partial-failure flash, authenticated blob download; 1 new suite / 4 tests, full suite 34/184 + lint + build green |
 | FE-09 | Admin workspace shell + users | FE-01, BE-04 | DONE | fe09-agent | 2026-12-14 | 2026-12-14 | Split-panel admin shell + panel registry + users CRUD dialogs; 2 new suites / 15 tests, full suite 21/88 + lint + build green |
 | FE-10 | Admin categories panel | FE-09, BE-05 | DONE | fe10-agent | 2026-12-14 | 2026-12-14 | Active+inactive category table, create/edit dialog, activate/deactivate confirm; 1 new suite / 6 tests, full suite 26/144 + lint + build green |
 | FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | DONE | fe11-agent | 2026-12-14 | 2026-12-14 | Audit browser (filters, 6-col read-only table, details callout, authenticated CSV export) + 4-KPI overview with per-status/per-committee tables; 4 new suites / 17 tests, full suite 30/161 + lint + build green |
@@ -254,6 +254,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 33 suites / 180 tests green (4 new), Vite build succeeds.
 - Surprises / things the next agent must know: `AssignControl` only fetches `GET /committees/:committeeId/members` when mounted (i.e. when `actions.canAssign` is true), so `COMMITTEE_STUDENT` never triggers that request. Stale-state/permission errors (`TICKET_INVALID_TRANSITION`, `ASSIGNEE_INVALID`, `RBAC_FORBIDDEN`) display an inline alert and call `reload()`.
 
+### FE-08 — Attachments UI — DONE 2026-12-14 — fe08-agent
+- What was built: `FileDropField`, `AttachmentList`, and `AttachmentUploader` under `frontend/src/components/ticket/`, wired into `GrievanceDetailPage`'s `AttachmentsSlot` and `NewGrievancePage` (D-20 two-step create with partial-failure navigation), plus `uploadAttachments` and `downloadAttachment` (authenticated blob + `Content-Disposition` filename) in `api/tickets.api.js`.
+- Files created/changed: Created `frontend/src/components/ticket/{FileDropField.jsx,AttachmentList.jsx,AttachmentUploader.jsx}`, `frontend/src/tests/attachmentsUi.test.jsx`. Edited `frontend/src/api/tickets.api.js`, `frontend/src/components/ticket/ticket.module.css`, `frontend/src/pages/complainant/NewGrievancePage.jsx`, `frontend/src/pages/shared/GrievanceDetailPage.jsx`.
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 34 suites / 184 tests green (4 new), Vite build succeeds.
+- Surprises / things the next agent must know: `AttachmentList` falls back to HTTP status 403/404 messages when a `responseType: 'blob'` request rejects without a parsed JSON `error` envelope. `AttachmentUploader` shows the `"Internal (committee only)"` checkbox only for `COMMITTEE_ROLES` when `actions.canPostInternalNote !== false`.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -350,7 +356,7 @@ Parallelism guide (after the listed tickets are DONE):
 **Complainant & committee ticket data (FE-02/FE-03)** — all under `frontend/src/`.
 | Surface | Contract |
 |---|---|
-| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}`, `messages(ticketId, params?) → {items: Message[], meta}`, `postMessage(ticketId, payload) → {message: Message, ticketStatus}`, `transition(ticketId, payload) → TicketDetail`, `feedback(ticketId, payload) → {feedback}`, `assign(ticketId, payload) → TicketDetail`, `setPriority(ticketId, payload) → TicketDetail` (named exports + default object; shared by complainant, committee and detail pages). |
+| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}`, `messages(ticketId, params?) → {items: Message[], meta}`, `postMessage(ticketId, payload) → {message: Message, ticketStatus}`, `transition(ticketId, payload) → TicketDetail`, `feedback(ticketId, payload) → {feedback}`, `assign(ticketId, payload) → TicketDetail`, `setPriority(ticketId, payload) → TicketDetail`, `uploadAttachments(ticketId, files, {isInternal?}?) → Attachment[]`, `downloadAttachment(attachmentId) → {blob, filename}` (named exports + default object; shared by complainant, committee and detail pages). |
 | `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`); `listCommittees(params?) → Committee[]` — GET `/committees` with `limit: 50` default (shared with FE-10); `committeeMembers(committeeId) → CommitteeMember[]` — GET `/committees/:committeeId/members` (FE-07). |
 | `hooks/usePaginatedQuery.js` | `usePaginatedQuery(queryFn, params?, {enabled?, initialPage?}?) → {items, meta, page, setPage, loading, error, reload}`; resets to page 1 when `params` change and ignores stale responses. |
 | `pages/complainant/ComplainantDashboard.jsx` | Route element for `/dashboard` (complainant roles): 4 KPI cards from `/tickets/summary` + Active/Resolved paginated table. |
@@ -376,6 +382,9 @@ Parallelism guide (after the listed tickets are DONE):
 | `components/ticket/committee/AssignControl.jsx` | `{ticket, onAssigned}` — lazy committee-member select (name + designation, no emails) + optional note (FE-07). |
 | `components/ticket/committee/PriorityControl.jsx` | `{ticket, onUpdated}` — priority select + update button (FE-07). |
 | `components/ticket/committee/TransitionButtons.jsx` | `{ticket, onTransitioned}` — `allowedTransitions` buttons + `RequestInfoDialog` / `ResolveDialog` (FE-07). |
+| `components/ticket/FileDropField.jsx` | `{id?, label?, files, onChange, error?, onValidationError?, disabled?}` — client-validated ≤3 files, ≤5 MB, PDF/JPG/PNG picker with remove (FE-08). |
+| `components/ticket/AttachmentList.jsx` | `{attachments?}` — attachment list with type/size/uploader/IST time, internal label, and authenticated blob download (FE-08). |
+| `components/ticket/AttachmentUploader.jsx` | `{ticket, onUploaded}` — `actions.canUploadAttachment`-gated uploader with committee-only internal checkbox (FE-08). |
 
 ---
 
@@ -470,6 +479,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe05-agent | FE-05 | Conversation thread delivered: `ConversationThread` + `MessageComposer` in `ConversationSlot`, `tickets.api.js` (`messages`, `postMessage`), `CalloutBox` internal notes, `Load earlier` pagination, `409 TICKET_CLOSED` notice, auto-resume `reload()`; lint + 31 suites / 170 tests + build green. FE-05 DONE. |
 | 2026-12-14 | fe06-agent | FE-06 | Complainant resolution actions delivered: `ComplainantActions`, `ReopenDialog`, `FeedbackForm` in `ActionPanelSlot`, `tickets.api.js` (`transition`, `feedback`); lint + 32 suites / 176 tests + build green. FE-06 DONE. |
 | 2026-12-14 | fe07-agent | FE-07 | Committee workflow actions delivered: `CommitteeActions`, `AssignControl`, `PriorityControl`, `TransitionButtons`, `RequestInfoDialog`, `ResolveDialog` in `ActionPanelSlot`, `tickets.api.js` (`assign`, `setPriority`), `catalog.api.js` (`committeeMembers`); lint + 33 suites / 180 tests + build green. FE-07 DONE. |
+| 2026-12-14 | fe08-agent | FE-08 | Attachments UI delivered: `FileDropField`, `AttachmentList`, `AttachmentUploader` in `AttachmentsSlot`, `NewGrievancePage` two-step create + partial-failure flash, `tickets.api.js` (`uploadAttachments`, `downloadAttachment`); lint + 34 suites / 184 tests + build green. FE-08 DONE — Wave 5 complete. |
 
 ---
 
