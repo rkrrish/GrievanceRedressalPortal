@@ -10,6 +10,7 @@ const { ok } = require('../../shared/response');
 const auth = require('../../modules/auth');
 const users = require('../../modules/users');
 const catalog = require('../../modules/catalog');
+const tickets = require('../../modules/tickets');
 
 function healthHandler(_req, res) {
   return ok(res, {
@@ -27,6 +28,7 @@ router.use('/auth', auth.router);
 router.use('/users', users.router);
 router.use('/admin', users.adminRouter);
 router.use(catalog.router);
+router.use(tickets.router);
 
 module.exports = {
   router,

@@ -12,15 +12,15 @@ A STUDENT/FACULTY_STAFF can submit a grievance (atomic `GRV-YYYY-NNNNN`), list t
 **Out:** committee/admin views (BE-07), transitions (BE-08), `actions` block (BE-08), attachments in detail (BE-12 adds).
 
 ## Acceptance criteria
-- [ ] `POST /tickets` (STUDENT/FACULTY_STAFF) ⇒ `201 TicketDetail`: status `OPEN`, `committeeId` derived from category (client value ignored), priority per D-15, `ticketNumber` `GRV-<UTC year>-00001`.
-- [ ] 20 concurrent creates yield 20 **unique, gapless-or-gapped-but-never-duplicate** numbers (race test).
-- [ ] History row `{fromStatus:null,toStatus:'OPEN'}` written; audit `TICKET_CREATED` contains **no** subject/description (D-18).
-- [ ] Validation per 03 §3.5 (`subject` 10–150, `description` 20–5000); inactive category ⇒ `400 CATEGORY_INACTIVE`; other roles ⇒ `403 RBAC_FORBIDDEN`.
-- [ ] `GET /tickets` for complainants returns only own tickets; supports `scope=active|resolved`, `status`, `priority`, `categoryId`, pagination; sorted by `lastActivityAt` desc; items match `TicketListItem` (no `complainant`).
-- [ ] `GET /tickets/:id` own ⇒ detail DTO (`attachments:[]`, no `actions` yet); someone else's ⇒ `403 RBAC_FORBIDDEN`; unknown ⇒ `404`; malformed ⇒ `400`.
-- [ ] `GET /tickets/summary` ⇒ `Summary` zero-filled, own tickets only.
-- [ ] `tickets/index.js` exposes `router` and `autoCloseExpired(filter)` **as a no-op stub** invoked by list/detail/summary (real logic BE-08).
-- [ ] Indexes per `02` (no duplicates per D-07).
+- [x] `POST /tickets` (STUDENT/FACULTY_STAFF) ⇒ `201 TicketDetail`: status `OPEN`, `committeeId` derived from category (client value ignored), priority per D-15, `ticketNumber` `GRV-<UTC year>-00001`.
+- [x] 20 concurrent creates yield 20 **unique, gapless-or-gapped-but-never-duplicate** numbers (race test).
+- [x] History row `{fromStatus:null,toStatus:'OPEN'}` written; audit `TICKET_CREATED` contains **no** subject/description (D-18).
+- [x] Validation per 03 §3.5 (`subject` 10–150, `description` 20–5000); inactive category ⇒ `400 CATEGORY_INACTIVE`; other roles ⇒ `403 RBAC_FORBIDDEN`.
+- [x] `GET /tickets` for complainants returns only own tickets; supports `scope=active|resolved`, `status`, `priority`, `categoryId`, pagination; sorted by `lastActivityAt` desc; items match `TicketListItem` (no `complainant`).
+- [x] `GET /tickets/:id` own ⇒ detail DTO (`attachments:[]`, no `actions` yet); someone else's ⇒ `403 RBAC_FORBIDDEN`; unknown ⇒ `404`; malformed ⇒ `400`.
+- [x] `GET /tickets/summary` ⇒ `Summary` zero-filled, own tickets only.
+- [x] `tickets/index.js` exposes `router` and `autoCloseExpired(filter)` **as a no-op stub** invoked by list/detail/summary (real logic BE-08).
+- [x] Indexes per `02` (no duplicates per D-07).
 
 ## Files touched
 `modules/tickets/*` (new), `modules/audit` (uses `record`), `routes/v1/index.js`, tests.

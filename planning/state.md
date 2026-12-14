@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: wave2-coordinator
+> **Last updated:** 2026-12-14 · by: be06-agent
 
 ---
 
@@ -35,10 +35,10 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-06`, `FE-09` (wave 2 delivered BE-04, BE-05 and FE-01).
+**Startable now:** `FE-09`, `BE-13`, `FE-02` (BE-06 delivered; BE-04 is also DONE so BE-13 is unblocked).
 
 Parallelism guide (after the listed tickets are DONE):
-- after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02`
+- after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
 - after **BE-07** → `FE-03`
 - after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
 - after **FE-04** → `FE-05`, `FE-06`, `FE-07` in parallel (each only edits its own slot component + a one-line slot wiring in `GrievanceDetailPage.jsx` — resolve trivial merge conflicts there by keeping both lines)
@@ -55,7 +55,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-03 | Auth, session & profile | BE-02 | DONE | be03-agent | 2026-12-14 | 2026-12-14 | Auth module + RBAC/profile; 1 new suite / 11 tests, full suite 13/61 green |
 | BE-04 | Admin user management | BE-03 | DONE | be04-agent | 2026-12-14 | 2026-12-14 | Admin-only user CRUD/search/reset; 1 new suite / 9 tests, full suite 14/70 green |
 | BE-05 | Catalog API & committee members | BE-03 | DONE | be05-agent | 2026-12-14 | 2026-12-14 | Catalog routes + committee members; 1 new suite / 7 tests, full suite 14/68 green |
-| BE-06 | Grievance submission & complainant views | BE-03, BE-05 | TODO | | | | |
+| BE-06 | Grievance submission & complainant views | BE-03, BE-05 | DONE | be06-agent | 2026-12-14 | 2026-12-14 | Tickets module + Ticket/Counter/TicketStatusHistory; 1 new suite / 9 tests, full suite 16/86 green |
 | BE-07 | Committee/admin visibility & identity masking | BE-06 | TODO | | | | |
 | BE-08 | Workflow engine: FSM, history, auto-close | BE-07 | TODO | | | | |
 | BE-09 | Assignment & priority | BE-08 | TODO | | | | |
@@ -151,6 +151,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 19 suites / 73 tests green, Vite production build succeeds.
 - Surprises / things the next agent must know: `ProtectedRoute` owns all redirects (unauth → `/login` with `state.from`; forced change → `/change-password`; wrong role → `roleHome`), so the axios handlers only mutate session state. Login honours the guard's return-to path first and falls back to the D-26 role home. During a forced change the role nav stays visible but inert (`aria-disabled="true"`) and Logout remains usable (D-16 gate exemption). Every later route in `App.jsx` is a `ComingSoon` stub to be replaced by FE-02…FE-11.
 
+### BE-06 — Grievance submission & complainant views — DONE 2026-12-14 — be06-agent
+- What was built: The `tickets` module — `POST /tickets` (atomic `GRV-<UTC year>-NNNNN` from the `Counter` collection, status `OPEN`, committee derived from the category, D-15 priority), complainant-scoped `GET /tickets` (active/resolved scope, status/priority/category filters, `lastActivityAt` desc, pagination), `GET /tickets/:id` via the `ticket.access` gate, `GET /tickets/summary` (zero-filled own counts + `unassigned`), the initial `TicketStatusHistory` row, `TICKET_CREATED` audit (D-18-redacted), DTO builders, and the no-op `autoCloseExpired` hook.
+- Files/dirs created: `backend/src/modules/tickets/{counter.model,ticket.model,ticketStatusHistory.model,ticket.dto,ticket.access,ticket.autoClose,ticket.service,ticket.schemas,ticket.controller,ticket.routes,index}.js`; `backend/tests/helpers/tickets.js`; `backend/tests/integration/tickets.test.js`. Changed: `backend/src/routes/v1/index.js` (mounts `tickets.router`).
+- Commands to verify: `cd backend && npm run lint && npm test` — lint clean, 16 suites / 86 tests green (1 new suite / 9 tests).
+- Surprises / things the next agent must know: BE-06 deliberately rejects every non-complainant read with `403 RBAC_FORBIDDEN`; BE-07 must extend `ticket.access.js` (`buildScopeFilter` + `loadTicketForUser`) before committee/admin list/detail work. `ticket.service` calls `autoClose.autoCloseExpired(...)` through the module object (not a destructured binding) so BE-08 can fill the stub and tests can spy on it. `createTicketAs(user, overrides)` in `tests/helpers/tickets.js` returns a populated ticket document and is the fixture for BE-07+.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -161,7 +167,7 @@ Parallelism guide (after the listed tickets are DONE):
 | users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `listCommitteeMembers(committeeId)→Promise<CommitteeMember[]>` (active `COMMITTEE_STUDENT\|COMMITTEE_FACULTY` in that committee; DTO has no email), `toAuthUser(user)`, `toAdminUser(user)`, `toCommitteeMember(user)`, `router` (`PATCH /me`), `adminRouter` (ADMIN-only: `GET/POST /admin/users`, `PATCH /admin/users/:userId`, `POST /admin/users/:userId/reset-password`) | BE-02/03/04/05 | seed, auth, catalog (members), admin routes; BE-09 assignment validation |
 | catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees(filter?)`, `findCategoryByName`, `listCategories(filter?)`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})`, `router` (`GET /committees`, `GET /committees/:committeeId/members`, `GET /categories`, `POST /categories`, `PATCH /categories/:categoryId`), `resolveCategoryForTicket(categoryId)→{category,committee}` (throws `CATEGORY_INACTIVE`/`RESOURCE_NOT_FOUND`), `getCommitteeRefs(ids)→Map<string,{id,code,name}>` | BE-02/05 | seed; tickets (BE-06+); FE-02/FE-07/FE-10 |
 | auth | `router` (`POST /login`, `POST /change-password`, `POST /logout`, `GET /me`), `authenticate`, `requireRole`, `verifyAccessToken(token)` | BE-03 | all protected routes; FE-01 |
-| tickets | *(planned)* `router`, `autoCloseExpired`, `loadTicketForUser`, `transition`, `getPolicy`, `countsForStats` | BE-06…BE-13 | conversations, reporting |
+| tickets | `router` (`POST /tickets`, `GET /tickets`, `GET /tickets/summary`, `GET /tickets/:ticketId`), `create({user,subject,description,categoryId,priority,requestId?})→populated ticket`, `list(user,filters,{skip,limit})→{items,total}`, `getById(user,ticketId)→populated ticket`, `summary(user,{committeeId?})→Summary`, `autoCloseExpired(filter)→Promise<number>` (no-op stub until BE-08), `loadTicketForUser(user,ticketId)→populated ticket` (complainant scope; BE-07 extends), DTO builders `toActor`, `toComplainant`, `toTicketListItem`, `toTicketDetail` | BE-06 | routes; BE-07…BE-13, FE-02 |
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
 | reporting | *(planned)* `router` | BE-13 | — |
 ### Shared helpers / test helpers
@@ -181,7 +187,7 @@ Parallelism guide (after the listed tickets are DONE):
 
 **Seed (`src/scripts/seedInit.js`, BE-02)** — `runSeed(env?) → Promise<{committees,categories,adminCreated}>` exported for tests; CLI (`npm run seed:init`) wraps it with `require.main === module` and exits 0/1. Reuses an open Mongoose connection; validates only `MONGO_URI`/`ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD` (policy-checked) plus optional `ADMIN_FULL_NAME`.
 
-**Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `helpers/auth.js`: `DEFAULT_PASSWORD`, `createTestUser(overrides)`, `loginAs(role?, overrides?, app?) → {user,password,token,authHeader,loginResponse}`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
+**Test helpers (`backend/tests/`)** — `helpers/db.js`: `startTestDb`, `stopTestDb`, `clearTestDb`, `getTestDbUri`; `helpers/auth.js`: `DEFAULT_PASSWORD`, `createTestUser(overrides)`, `loginAs(role?, overrides?, app?) → {user,password,token,authHeader,loginResponse}`; `helpers/tickets.js` (BE-06): `createTicketAs(user, overrides) → populated ticket`, `DEFAULT_SUBJECT`, `DEFAULT_DESCRIPTION`; `setup-env.js` supplies deterministic test env; `createApp({ extraRouter })` from `src/app.js` mounts dummy test routes at `/api/v1/__test__`.
 
 ### Frontend shared surfaces
 *Added by FE-00 — all under `frontend/src/`. Props in `{…}`; `?` = optional.*
@@ -249,7 +255,7 @@ Parallelism guide (after the listed tickets are DONE):
 ### Known issues
 - FE-00: Vitest prints React Router v6 `v7_startTransition` / `v7_relativeSplatPath` future-flag warnings to stderr. Harmless; suites pass. Opt in only when upgrading to router v7.
 - BE-00: when `mongodb-memory-server` falls back to a system `mongod` whose version differs from its default (e.g. 8.0.40 vs 7.0.24) it prints a non-fatal “Possible version conflict / Using SystemBinary” warning. Tests pass; set `MONGOMS_SYSTEM_BINARY`/`MONGOMS_VERSION` to silence it.
-- BE-01: only `AuditLog` currently uses `enforceImmutability`. BE-02 added no append-only models; BE-06 must attach the same plugin to `TicketStatusHistory`, `TicketAssignment` and `TicketMessage` when those schemas are created (D-08). Audit HTTP routes are intentionally absent until BE-13.
+- BE-01/BE-06: only `AuditLog` and `TicketStatusHistory` currently use `enforceImmutability`. BE-09 must attach the same plugin to `TicketAssignment` and BE-11 to `TicketMessage` when those schemas are created (D-08). Audit HTTP routes are intentionally absent until BE-13.
 - BE-02: `seedInit.js` sets a process-local placeholder `JWT_SECRET` only when none is supplied, because `shared/logger.js` (BE-00) eagerly loads `config/env`. No token is signed and nothing is persisted; see §6 row 3. Remove this workaround if logger/env is made lazy later.
 - BE-03: the login limiter is a module-level in-memory store (10 attempts / 15 min / IP). It is shared by every app instance in the same Node process, so test files that log in repeatedly must reset it via `loginLimiter.resetKey(...)` (exported from `auth.routes.js`, not the public module index). A multi-process deployment would need a shared rate-limit store.
 - BE-03: `middlewares/auth.js` lazy-requires `modules/auth` and `modules/users` inside `authenticate` to break the router/load-time cycle (`users.router` → `middlewares/auth` → `modules/users`). Do not convert those to top-level requires.
@@ -258,6 +264,9 @@ Parallelism guide (after the listed tickets are DONE):
 - BE-05: `GET /committees/:committeeId/members` deliberately returns all matching members (see §6 row 4); FE-07 can render it directly. Committee-scope enforcement lives in `catalog.service.listCommitteeMembersForActor` (route `requireRole` only covers ADMIN/COMMITTEE_FACULTY): ADMIN any committee, COMMITTEE_FACULTY only own `committeeIds`, all other roles 403.
 - FE-01: `ComingSoon` stubs remain in `App.jsx` for `/dashboard`, `/tickets/new`, `/committee`, `/committee/assigned`, `/tickets/:ticketId` and `/admin/*`; FE-02…FE-11 must replace them with the real pages.
 - FE-01: `/change-password` is reachable by URL for any authenticated user (not linked in the nav) so users can rotate a password voluntarily; the forced-change gate still traps everyone whose `mustChangePassword` is true. The axios password-change handler only flips `mustChangePassword` in AuthContext; a page rendered outside `ProtectedRoute` would not redirect automatically.
+- BE-06: committee and ADMIN callers get `403 RBAC_FORBIDDEN` from `GET /tickets`, `GET /tickets/:id` and `GET /tickets/summary` until BE-07. This is deliberate (no cross-scope leak) but means the ADMIN metadata-only list (D-12) is not available yet; BE-07 extends `ticket.access.js` rather than the routes. `POST /tickets` remains complainant-only by route.
+- BE-06: `GET /tickets` filter validation rejects unknown `status`/`priority` CSV values with `400 VALIDATION_ERROR`; sending both `status` and `scope` is allowed and intersected (empty intersection returns an empty page, not a 400). `categoryId`/`committeeId` are optional narrowing filters for complainants.
+- BE-06: `TicketStatusHistory.fromStatus` uses the status enum with a `null` default; Mongoose skips enum validation for null, so system rows (`changedById: null`) remain valid (D-06). `autoCloseExpired` returns `0` and writes nothing until BE-08.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -276,6 +285,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | be05-agent | BE-05 | Catalog API (`/committees`, `/categories` read/create/update) + committee members endpoint delivered in isolated worktree; lint + 14 suites / 68 tests green. BE-06 is now unblocked. |
 | 2026-12-14 | fe01-agent | FE-01 | Auth UI, route guards and profile delivered in isolated worktree; lint + 19 suites / 73 tests + build green; FE-01 DONE. |
 | 2026-12-14 | wave2-coordinator | BE-04, BE-05, FE-01 | Wave 2 merged from worktrees (`ticket/BE-04`, `ticket/BE-05`, `ticket/FE-01`); users/routes merge conflicts resolved keeping both sides; ledger reconciled. Ready queue now BE-06, FE-09. |
+| 2026-12-14 | be06-agent | BE-06 | Tickets module (models, create/list/detail/summary, DTOs, access gate, no-op auto-close hook) delivered; lint + 16 suites / 86 tests green. Ready queue now FE-09, BE-13, FE-02. |
 
 ---
 
