@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: be03-agent
+> **Last updated:** 2026-12-14 · by: wave2-coordinator
 
 ---
 
@@ -35,12 +35,14 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-04`, `BE-05`, `FE-01` (BE-03 is DONE and unblocks all three).
+**Startable now:** `BE-06`, `FE-09` (wave 2 delivered BE-04, BE-05 and FE-01).
 
 Parallelism guide (after the listed tickets are DONE):
-- after **BE-04** + **BE-06** → `BE-13`; after **BE-05** → `BE-06`; after **BE-06** → `FE-02`
-- after **BE-07** → `FE-03`; after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
+- after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02`
+- after **BE-07** → `FE-03`
+- after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
 - after **FE-04** → `FE-05`, `FE-06`, `FE-07` in parallel (each only edits its own slot component + a one-line slot wiring in `GrievanceDetailPage.jsx` — resolve trivial merge conflicts there by keeping both lines)
+- after **FE-09** → `FE-10` (BE-05 already DONE), `FE-11` (also needs BE-13)
 
 ---
 
@@ -51,8 +53,8 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-01 | Audit module & immutability plugin | BE-00 | DONE | be01-agent | 2026-12-14 | 2026-12-14 | Audit module + immutable plugin; 2 new suites / 15 tests + lint |
 | BE-02 | Identity & catalog data + idempotent seed | BE-01 | DONE | be02-agent | 2026-12-14 | 2026-12-14 | Identity/catalog models + idempotent seed; 2 new suites / 12 tests + lint |
 | BE-03 | Auth, session & profile | BE-02 | DONE | be03-agent | 2026-12-14 | 2026-12-14 | Auth module + RBAC/profile; 1 new suite / 11 tests, full suite 13/61 green |
-| BE-04 | Admin user management | BE-03 | TODO | | | | |
-| BE-05 | Catalog API & committee members | BE-03 | TODO | | | | |
+| BE-04 | Admin user management | BE-03 | DONE | be04-agent | 2026-12-14 | 2026-12-14 | Admin-only user CRUD/search/reset; 1 new suite / 9 tests, full suite 14/70 green |
+| BE-05 | Catalog API & committee members | BE-03 | DONE | be05-agent | 2026-12-14 | 2026-12-14 | Catalog routes + committee members; 1 new suite / 7 tests, full suite 14/68 green |
 | BE-06 | Grievance submission & complainant views | BE-03, BE-05 | TODO | | | | |
 | BE-07 | Committee/admin visibility & identity masking | BE-06 | TODO | | | | |
 | BE-08 | Workflow engine: FSM, history, auto-close | BE-07 | TODO | | | | |
@@ -63,7 +65,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-13 | Admin audit-log query/export & stats | BE-04, BE-06 | TODO | | | | |
 | BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
-| FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | TODO | | | | |
+| FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | TODO | | | | |
 | FE-03 | Committee dashboard | FE-01, BE-07 | TODO | | | | |
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | TODO | | | | |
@@ -131,6 +133,24 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd backend && npm run lint && npm test` — 13 suites / 61 tests green (1 new suite / 11 new tests).
 - Surprises / things the next agent must know: `middlewares/auth.js` resolves `modules/auth` and `modules/users` lazily inside `authenticate` to avoid a router/load-time cycle; `req.user` is the fresh DB doc (no `passwordHash`), so role/committee changes apply immediately. The login limiter is a module-level instance (10/15 min/IP) — tests reset it with `loginLimiter.resetKey(...)` (exported from `auth.routes.js`, not the public module index). `users.setPassword(id, password, { mustChangePassword, bumpTokenVersion })` is ready for BE-04 reset-password; `users.recordLogin` was added beyond the ticket list so AC-1 can update `lastLoginAt` without auth importing the model. `auth/index.js` also exports `verifyAccessToken` for the middleware's public boundary.
 
+### BE-04 — Admin user management — DONE 2026-12-14 — be04-agent
+- What was built: ADMIN-only user management on the users module — paginated list/search (`q` on name/email, `role`, `committeeId`, `isActive`), create with forced password change, edit (email immutable), deactivate/reactivate, and temporary-password reset. D-17 guards (self-deactivation, last active admin), committee-assignment revalidation, and the `USER_CREATED`/`USER_UPDATED`/`USER_DEACTIVATED`/`USER_REACTIVATED`/`USER_PASSWORD_RESET` audit events (D-18 whitelisted state only).
+- Files/dirs created: `backend/tests/integration/admin-users.test.js`. Changed: `backend/src/modules/users/{user.service,user.controller,user.routes,user.schemas,user.dto,index}.js`; `backend/src/routes/v1/index.js` (mounts `users.adminRouter` at `/admin`).
+- Commands to verify: `cd backend && npm run lint && npm test` — lint clean, 14 suites / 70 tests green (9 new).
+- Surprises / things the next agent must know: committee existence is checked through the catalog public interface with a lazy `require` inside the service, so the `catalog → users` dependency added by BE-05 cannot create a load-time cycle. The admin router lives in the users module and is mounted at `/admin` by `routes/v1/index.js`. Guard order for a self-targeted deactivation is `USER_SELF_DEACTIVATION_FORBIDDEN` before the last-admin check.
+
+### BE-05 — Catalog API & committee members — DONE 2026-12-14 — be05-agent
+- What was built: Authenticated catalog API — `GET /committees`, `GET /categories[?includeInactive=true]` (ADMIN-only honoured), `POST /categories`, `PATCH /categories/:categoryId` and `GET /committees/:committeeId/members`; category create/update audit (`CATEGORY_CREATED`/`CATEGORY_UPDATED`, D-18 redacted); committee-scoped, active-only member list for the assignment dropdown; and the ticket-facing `resolveCategoryForTicket` / `getCommitteeRefs` helpers.
+- Files/dirs created: `backend/src/modules/catalog/{catalog.dto,catalog.schemas,catalog.controller,catalog.routes}.js`; updated `backend/src/modules/catalog/{catalog.service,index}.js`; updated `backend/src/modules/users/{user.dto,user.service,index}.js` (adds `listCommitteeMembers`, `toCommitteeMember`); updated `backend/src/routes/v1/index.js`; added `backend/tests/integration/catalog.test.js`.
+- Commands to verify: `cd backend && npm run lint && npm test` — 14 suites / 68 tests green (catalog adds 1 suite / 7 tests).
+- Surprises / things the next agent must know: the catalog router is mounted at the API v1 root (`router.use(catalog.router)`) because its public paths are `/committees` and `/categories`. `POST /categories` returns `201`. An unknown-but-valid `committeeId` is `400 VALIDATION_ERROR` (details `committeeId`), while unknown category/committee ids on reads/patches are `404 RESOURCE_NOT_FOUND`. `getCommitteeRefs(ids)` returns a `Map<string, {id,code,name}>` and silently skips malformed/unknown ids. Category deactivation has no cascade (tickets keep their `categoryId`).
+
+### FE-01 — Auth UI, route guards & profile — DONE 2026-12-14 — fe01-agent
+- What was built: session-based auth (sessionStorage access token + cached AuthUser, re-validated with `GET /auth/me` on reload), axios Bearer injection plus 401 session-clear and `403 AUTH_PASSWORD_CHANGE_REQUIRED` handling, declarative route guards with return-to, D-26 role nav (disabled while a password change is pending), Login / Change Password / Profile pages, and clearly marked `Coming in FE-xx` stubs for every later route.
+- Files/dirs created: `frontend/src/api/auth.api.js`, `frontend/src/context/AuthContext.jsx`, `frontend/src/components/layout/{ProtectedRoute,AuthLayout}.jsx` (+ CSS modules), `frontend/src/pages/auth/{LoginPage,ChangePasswordPage}.jsx` (+ CSS modules), `frontend/src/pages/profile/{ProfilePage.jsx,ProfilePage.module.css}`, `frontend/src/utils/passwordPolicy.js`, 8 new test suites. Edited `frontend/src/{App.jsx,main.jsx,api/axiosClient.js}`, `frontend/src/components/layout/{AppLayout.jsx,InstitutionalHeader.jsx,InstitutionalHeader.module.css}`, `frontend/README.md`.
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 19 suites / 73 tests green, Vite production build succeeds.
+- Surprises / things the next agent must know: `ProtectedRoute` owns all redirects (unauth → `/login` with `state.from`; forced change → `/change-password`; wrong role → `roleHome`), so the axios handlers only mutate session state. Login honours the guard's return-to path first and falls back to the D-26 role home. During a forced change the role nav stays visible but inert (`aria-disabled="true"`) and Logout remains usable (D-16 gate exemption). Every later route in `App.jsx` is a `ComingSoon` stub to be replaced by FE-02…FE-11.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -138,8 +158,8 @@ Parallelism guide (after the listed tickets are DONE):
 | Module | Exports | Added by | Consumed by |
 |---|---|---|---|
 | audit | `record({actor,actorRole,action,targetType,targetId,before,after,metadata,req})→Promise<void>`, `query(filters,{page,limit,skip})→{items,total}`, `streamForExport(filters,cap=10000)→AsyncGenerator` | BE-01 | all (record), BE-13 (query/export) |
-| users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `toAuthUser(user)`, `router` (`PATCH /me`). *(planned: admin list/create/update/reset)* | BE-02/03 | seed, auth, BE-04 |
-| catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees`, `findCategoryByName`, `listCategories`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})` | BE-02 | seed; BE-05 adds `router`/`resolveCategoryForTicket`/`getCommitteeRefs` |
+| users | `normalizeEmail(email)`, `findById(id,{includePassword?})`, `findByEmail(email,{includePassword?})`, `findFirstAdmin()`, `createUser({name,email,password,role,designation,department?,institutionalId?,phone?,committeeIds?,isActive?,mustChangePassword?,tokenVersion?})` (asserts policy, bcrypt-12), `updateSelf(id,{phone?,department?})`, `recordLogin(id,at?)`, `bumpTokenVersion(id)`, `setPassword(id,password,{mustChangePassword?,bumpTokenVersion?})`, `listCommitteeMembers(committeeId)→Promise<CommitteeMember[]>` (active `COMMITTEE_STUDENT\|COMMITTEE_FACULTY` in that committee; DTO has no email), `toAuthUser(user)`, `toAdminUser(user)`, `toCommitteeMember(user)`, `router` (`PATCH /me`), `adminRouter` (ADMIN-only: `GET/POST /admin/users`, `PATCH /admin/users/:userId`, `POST /admin/users/:userId/reset-password`) | BE-02/03/04/05 | seed, auth, catalog (members), admin routes; BE-09 assignment validation |
+| catalog | `COMMITTEE_CODES`, `findCommitteeByCode`, `listCommittees(filter?)`, `findCategoryByName`, `listCategories(filter?)`, `upsertCommittee({code,name,description?,isActive?})`, `upsertCategory({name,description?,committeeId,defaultPriority?,isActive?})`, `router` (`GET /committees`, `GET /committees/:committeeId/members`, `GET /categories`, `POST /categories`, `PATCH /categories/:categoryId`), `resolveCategoryForTicket(categoryId)→{category,committee}` (throws `CATEGORY_INACTIVE`/`RESOURCE_NOT_FOUND`), `getCommitteeRefs(ids)→Map<string,{id,code,name}>` | BE-02/05 | seed; tickets (BE-06+); FE-02/FE-07/FE-10 |
 | auth | `router` (`POST /login`, `POST /change-password`, `POST /logout`, `GET /me`), `authenticate`, `requireRole`, `verifyAccessToken(token)` | BE-03 | all protected routes; FE-01 |
 | tickets | *(planned)* `router`, `autoCloseExpired`, `loadTicketForUser`, `transition`, `getPolicy`, `countsForStats` | BE-06…BE-13 | conversations, reporting |
 | conversations | *(planned)* `router`, `listVisibleAttachments` | BE-11/12 | tickets (this one function only) |
@@ -196,6 +216,17 @@ Parallelism guide (after the listed tickets are DONE):
 
 **Constants / utils** — `constants/roles.js` (`ROLES`, `ROLE_LABELS`, `COMMITTEE_ROLES`, `COMPLAINANT_ROLES`); `constants/statuses.js` (`TICKET_STATUSES`, `STATUS_LABELS`, `PRIORITIES`, `PRIORITY_LABELS`); `constants/nav.js` (`NAV_BY_ROLE`, `navItemsForRole(role)` — D-26 paths); `utils/formatDate.js` (`formatDate`, `formatDateOnly`, IST); `utils/roleHome.js` (`roleHome(role)`); `utils/classNames.js`.
 
+**Auth & session (FE-01)** — all under `frontend/src/`.
+| Surface | Contract |
+|---|---|
+| `context/AuthContext.jsx` | `AuthProvider`; `useAuth() → { user, token, role, mustChangePassword, initialising, login({email,password}), logout(), refreshUser(), changePassword({currentPassword,newPassword}), updateProfile({phone?,department?}) }`; `AUTH_TOKEN_KEY` / `AUTH_USER_KEY` (sessionStorage). |
+| `api/auth.api.js` | `login`, `changePassword`, `logout`, `getMe`, `updateProfile` (named + default object). |
+| `api/axiosClient.js` | adds `setPasswordChangeRequiredHandler(fn)` and `isLoginRequest(config)` to the FE-00 surface (login 401 stays inline; all other 401s clear the session; `403 AUTH_PASSWORD_CHANGE_REQUIRED` forces the change page). |
+| `components/layout/ProtectedRoute.jsx` | `{ roles?: string[], children? }`; redirects unauth → `/login` (state `{from}`), forced change → `/change-password`, wrong role → `roleHome(role)`. |
+| `components/layout/AuthLayout.jsx` | `{ children }`; institutional banner + dotted canvas, no role nav or footer (Page 1 wireframe). |
+| `components/layout/AppLayout.jsx` / `InstitutionalHeader.jsx` | new optional `navDisabled?: boolean` keeps the D-26 links visible but inert. |
+| `utils/passwordPolicy.js` | `PASSWORD_MIN_LENGTH=8`, `PASSWORD_MAX_LENGTH=64`, `PASSWORD_POLICY_MESSAGE`, `validatePassword(pw) → string|null`, `validateChangePasswordForm({currentPassword,newPassword,confirmPassword}) → errors`. |
+
 ---
 
 ## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
@@ -204,6 +235,8 @@ Parallelism guide (after the listed tickets are DONE):
 | 1 | 2026-12-13 | deepseek-v4.1-flash (FE-00) | Spec 04 §4.1.1 names `--color-navy-dark` (#0F234A) as the footer background, but §4.3.2 and the FE-00 acceptance criteria use #0B1933 for the footer. | Tokenised the wireframe value as `--color-footer-bg: #0B1933` and used it for the footer; `--color-navy-dark` (#0F234A) remains the nav bar. | No |
 | 2 | 2026-12-14 | be00-agent (BE-00) | D-24 calls its env list "full", but BE-00 AC-6 requires testing the global limiter with a low limit "via env override"; no rate-limit variables are listed. | Added optional `RATE_LIMIT_MAX` (default 300) and `RATE_LIMIT_WINDOW_MS` (default 900000) to `config/env.js`; `.env.example` lists them commented. D-16 values remain the defaults, so no behaviour changes for normal runs. | No (non-blocking) |
 | 3 | 2026-12-14 | be02-agent (BE-02) | The seed must validate only `MONGO_URI/ADMIN_EMAIL/ADMIN_INITIAL_PASSWORD` (not `JWT_SECRET`), but the audit module transitively imports `shared/logger.js`, whose top-level `require('../config/env')` fails without `JWT_SECRET`. | `seedInit.js` lazily loads `modules/audit` after supplying a process-local placeholder `JWT_SECRET` **only when one is absent**; the seed never validates or uses JWT signing. BE-02 deliberately does not edit BE-00's logger/env files. | No (non-blocking; may be removed if the logger is later made env-lazy) |
+| 4 | 2026-12-14 | be05-agent (BE-05) | D-25 says every list endpoint is paginated (`page/limit` + `meta`), but ADD D.2 defines `GET /committees/:committeeId/members` as `CommitteeMember[]` for the assignment dropdown. | `/committees` and `/categories` return the paginated envelope; the members endpoint returns the complete array (no `page/limit`) so the dropdown can never silently miss members beyond page 1. | No |
+| 5 | 2026-12-14 | fe01-agent (FE-01) | Design Reference Guide §4.1.1 assigns `--color-royal-accent` (#2557D6) to "primary CTA buttons", but the Page 1 login wireframe (§4.4) draws the Sign In button in navy `#163269`. | Followed the page-specific wireframe: the login submit is full-width navy (via a CSS-module override on the shared Button). All other primary CTAs stay royal. | No (cosmetic) |
 
 ---
 
@@ -220,6 +253,11 @@ Parallelism guide (after the listed tickets are DONE):
 - BE-02: `seedInit.js` sets a process-local placeholder `JWT_SECRET` only when none is supplied, because `shared/logger.js` (BE-00) eagerly loads `config/env`. No token is signed and nothing is persisted; see §6 row 3. Remove this workaround if logger/env is made lazy later.
 - BE-03: the login limiter is a module-level in-memory store (10 attempts / 15 min / IP). It is shared by every app instance in the same Node process, so test files that log in repeatedly must reset it via `loginLimiter.resetKey(...)` (exported from `auth.routes.js`, not the public module index). A multi-process deployment would need a shared rate-limit store.
 - BE-03: `middlewares/auth.js` lazy-requires `modules/auth` and `modules/users` inside `authenticate` to break the router/load-time cycle (`users.router` → `middlewares/auth` → `modules/users`). Do not convert those to top-level requires.
+- BE-04/BE-05 merge note: both tickets touched `modules/users/{index,dto,service}.js` and `routes/v1/index.js`; the wave coordinator resolved the conflicts by keeping both sides (`adminRouter` + `catalog.router`, `toAdminUser` + `toCommitteeMember`, admin functions + `listCommitteeMembers`). Re-run the full backend suite after any further edits there.
+- BE-05: `GET /categories` is paginated with the D-25 defaults (page 1, limit 20). FE-10's admin panel should pass `limit=50` (or use the pagination bar) to be sure it sees every category once more than 20 exist.
+- BE-05: `GET /committees/:committeeId/members` deliberately returns all matching members (see §6 row 4); FE-07 can render it directly. Committee-scope enforcement lives in `catalog.service.listCommitteeMembersForActor` (route `requireRole` only covers ADMIN/COMMITTEE_FACULTY): ADMIN any committee, COMMITTEE_FACULTY only own `committeeIds`, all other roles 403.
+- FE-01: `ComingSoon` stubs remain in `App.jsx` for `/dashboard`, `/tickets/new`, `/committee`, `/committee/assigned`, `/tickets/:ticketId` and `/admin/*`; FE-02…FE-11 must replace them with the real pages.
+- FE-01: `/change-password` is reachable by URL for any authenticated user (not linked in the nav) so users can rotate a password voluntarily; the forced-change gate still traps everyone whose `mustChangePassword` is true. The axios password-change handler only flips `mustChangePassword` in AuthContext; a page rendered outside `ProtectedRoute` would not redirect automatically.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -234,6 +272,10 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | be01-agent | BE-01 | Audit module + immutable plugin delivered; lint + 10 suites / 38 tests green. Ready queue now BE-02. |
 | 2026-12-14 | be02-agent | BE-02 | Identity/catalog models + bcrypt-12 password helper + idempotent seed delivered; lint + 12 suites / 50 tests green. Ready queue now BE-03. |
 | 2026-12-14 | be03-agent | BE-03 | Auth (login/change-password/logout/me) + authenticate/requireRole + PATCH /users/me delivered; lint + 13 suites / 61 tests green. Ready queue now BE-04, BE-05, FE-01. |
+| 2026-12-14 | be04-agent | BE-04 | Admin user management delivered in isolated worktree; lint + 14 suites / 70 tests green (9 new). BE-04 DONE; BE-13 still waits on BE-06. |
+| 2026-12-14 | be05-agent | BE-05 | Catalog API (`/committees`, `/categories` read/create/update) + committee members endpoint delivered in isolated worktree; lint + 14 suites / 68 tests green. BE-06 is now unblocked. |
+| 2026-12-14 | fe01-agent | FE-01 | Auth UI, route guards and profile delivered in isolated worktree; lint + 19 suites / 73 tests + build green; FE-01 DONE. |
+| 2026-12-14 | wave2-coordinator | BE-04, BE-05, FE-01 | Wave 2 merged from worktrees (`ticket/BE-04`, `ticket/BE-05`, `ticket/FE-01`); users/routes merge conflicts resolved keeping both sides; ledger reconciled. Ready queue now BE-06, FE-09. |
 
 ---
 
