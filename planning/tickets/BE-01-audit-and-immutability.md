@@ -20,12 +20,12 @@ streamForExport(filters, cap) -> async iterator          // used by BE-13
 `req` supplies `ipAddress` and `userAgent`. `action` must be in `AUDIT_ACTIONS`, `targetType` in enum — otherwise throw (developer error).
 
 ## Acceptance criteria
-- [ ] `record()` persists a document; `before/after` are **filtered to the whitelist** for the `targetType` (test: passing `passwordHash`, `subject`, `body` ⇒ not stored).
-- [ ] Unknown `action` ⇒ throws.
-- [ ] Every blocked operation on `AuditLog` throws `ImmutableRecordError` (`409 IMMUTABLE_RECORD`): `updateOne, updateMany, findOneAndUpdate, findOneAndReplace, replaceOne, deleteOne (query + document), deleteMany, findOneAndDelete, save() on existing doc, bulkWrite with update/delete`. `create`/`insertMany` still work.
-- [ ] Plugin is generic: a throw-away test schema proves it can be attached to any model.
-- [ ] `actorId:null` ⇒ `actorRole:'SYSTEM'`.
-- [ ] Indexes: `createdAt:-1`, `{action,createdAt:-1}`, `actorId`, `targetId` declared **once** (no duplicate-index warning in test output).
+- [x] `record()` persists a document; `before/after` are **filtered to the whitelist** for the `targetType` (test: passing `passwordHash`, `subject`, `body` ⇒ not stored).
+- [x] Unknown `action` ⇒ throws.
+- [x] Every blocked operation on `AuditLog` throws `ImmutableRecordError` (`409 IMMUTABLE_RECORD`): `updateOne, updateMany, findOneAndUpdate, findOneAndReplace, replaceOne, deleteOne (query + document), deleteMany, findOneAndDelete, save() on existing doc, bulkWrite with update/delete`. `create`/`insertMany` still work.
+- [x] Plugin is generic: a throw-away test schema proves it can be attached to any model.
+- [x] `actorId:null` ⇒ `actorRole:'SYSTEM'`.
+- [x] Indexes: `createdAt:-1`, `{action,createdAt:-1}`, `actorId`, `targetId` declared **once** (no duplicate-index warning in test output).
 
 ## Files touched
 `shared/enforceImmutability.js`, `modules/audit/*`, `shared/AppError.js` (add `ImmutableRecordError`), tests.
