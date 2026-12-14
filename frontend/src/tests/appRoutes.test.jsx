@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
@@ -52,14 +52,27 @@ describe('App router wiring (AC-2, AC-4, AC-5)', () => {
     expect(screen.getByText('Coming in FE-02.')).toBeInTheDocument();
   });
 
-  it('[AC-5] renders the role-correct nav and the matching coming-soon stub', async () => {
-    renderApp({ user: ADMIN, path: '/admin/users' });
+  it('[AC-5] renders the role-correct nav and the admin workspace shell', async () => {
+    renderApp({ user: ADMIN, path: '/admin' });
 
-    expect(await screen.findByRole('link', { name: 'User Management' })).toHaveAttribute(
+    expect(
+      await screen.findByRole('heading', { name: 'System Administration' })
+    ).toBeInTheDocument();
+
+    const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    expect(within(primaryNav).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Overview',
+      'User Management',
+      'Categories',
+      'Audit Logs',
+    ]);
+
+    const adminSections = screen.getByRole('navigation', { name: 'Admin sections' });
+    expect(within(adminSections).getByRole('link', { name: 'Overview' })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    expect(screen.getByText('Coming in FE-09.')).toBeInTheDocument();
+    expect(screen.getByText('Coming in FE-11.')).toBeInTheDocument();
   });
 
   it('[AC-2] keeps Logout usable during a forced password change', async () => {

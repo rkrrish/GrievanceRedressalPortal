@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: be06-agent
+> **Last updated:** 2026-12-14 · by: fe09-agent
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `FE-09`, `BE-13`, `FE-02` (BE-06 delivered; BE-04 is also DONE so BE-13 is unblocked).
+**Startable now:** `FE-10`, `BE-13`, `FE-02` (FE-09 delivered, so FE-10 is unblocked by the shell + BE-05; BE-13 and FE-02 remain unblocked).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -73,7 +73,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | TODO | | | | |
 | FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | TODO | | | | |
 | FE-08 | Attachments UI | FE-02, FE-04, BE-12 | TODO | | | | |
-| FE-09 | Admin workspace shell + users | FE-01, BE-04 | TODO | | | | |
+| FE-09 | Admin workspace shell + users | FE-01, BE-04 | DONE | fe09-agent | 2026-12-14 | 2026-12-14 | Split-panel admin shell + panel registry + users CRUD dialogs; 2 new suites / 15 tests, full suite 21/88 + lint + build green |
 | FE-10 | Admin categories panel | FE-09, BE-05 | TODO | | | | |
 | FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | TODO | | | | |
 | FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | TODO | | | | |
@@ -157,6 +157,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd backend && npm run lint && npm test` — lint clean, 16 suites / 86 tests green (1 new suite / 9 tests).
 - Surprises / things the next agent must know: BE-06 deliberately rejects every non-complainant read with `403 RBAC_FORBIDDEN`; BE-07 must extend `ticket.access.js` (`buildScopeFilter` + `loadTicketForUser`) before committee/admin list/detail work. `ticket.service` calls `autoClose.autoCloseExpired(...)` through the module object (not a destructured binding) so BE-08 can fill the stub and tests can spy on it. `createTicketAs(user, overrides)` in `tests/helpers/tickets.js` returns a populated ticket document and is the fixture for BE-07+.
 
+### FE-09 — Admin workspace shell + users — DONE 2026-12-14 — fe09-agent
+- What was built: Split navy-left / white-right `/admin` workspace driven by a panel registry, plus the full user-management panel (debounced search, role/status filters, paginated 6-column table) with create/edit, deactivate/reactivate and reset-password dialogs mirroring D-17 (committee list required for committee roles and cleared/disabled otherwise, email read-only on edit, inline lockout errors).
+- Files/dirs created: `frontend/src/api/admin.api.js`; `frontend/src/pages/admin/{AdminWorkspace.jsx,AdminWorkspace.module.css,adminPanels.js,AdminPanelStub.jsx,UserFormDialog.jsx,ResetPasswordDialog.jsx,UserStatusDialog.jsx,AdminDialogs.module.css}`; `frontend/src/pages/admin/panels/{UsersPanel.jsx,UsersPanel.module.css}`; `frontend/src/tests/{adminWorkspace.test.jsx,adminUsersPanel.test.jsx}`. Edited `frontend/src/App.jsx` and `frontend/src/tests/appRoutes.test.jsx` (the FE-09 coming-soon assertion was replaced by the real shell).
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 21 suites / 88 tests green, Vite production build succeeds.
+- Surprises / things the next agent must know: `adminPanels.js` is a `.js` registry of `{path,label,element}` using `createElement` (no JSX in `.js`); FE-10/FE-11 replace their own stub entries there and never edit `AdminWorkspace.jsx`. `api/admin.api.js` also exports `listCommittees` (the catalog `GET /committees`) because the users table and committee multi-select need it inside FE-09's file scope; FE-10 may move it to `api/catalog.api.js`. The users table requests `limit=10`. Row actions are compact text buttons (Page 6 wireframe); the deactivate control carries the global `destructive-spacing` (16px).
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -233,6 +239,17 @@ Parallelism guide (after the listed tickets are DONE):
 | `components/layout/AppLayout.jsx` / `InstitutionalHeader.jsx` | new optional `navDisabled?: boolean` keeps the D-26 links visible but inert. |
 | `utils/passwordPolicy.js` | `PASSWORD_MIN_LENGTH=8`, `PASSWORD_MAX_LENGTH=64`, `PASSWORD_POLICY_MESSAGE`, `validatePassword(pw) → string|null`, `validateChangePasswordForm({currentPassword,newPassword,confirmPassword}) → errors`. |
 
+**Admin workspace (FE-09)** — all under `frontend/src/`.
+| Surface | Contract |
+|---|---|
+| `api/admin.api.js` | `listUsers(params) → {items, meta}`, `createUser(payload) → AdminUser`, `updateUser(userId, payload) → AdminUser`, `resetUserPassword(userId, temporaryPassword) → Promise<void>`, `listCommittees() → Committee[]` (named exports + default object). |
+| `pages/admin/adminPanels.js` | `ADMIN_PANELS: [{path, label, element}]` with paths relative to `/admin`; the only file FE-10/FE-11 edit to register a tab. |
+| `pages/admin/AdminWorkspace.jsx` | Shell: page title + one subtitle, navy split-panel nav (`aria-label="Admin sections"`), renders `<Outlet/>`. |
+| `pages/admin/panels/UsersPanel.jsx` | Users CRUD panel: debounced search, role/status filters, 6-column paginated table, dialogs, success notices. |
+| `pages/admin/UserFormDialog.jsx` | `{open, mode: 'create'\|'edit', user?, committees, onClose, onSaved(saved, mode)}`. |
+| `pages/admin/ResetPasswordDialog.jsx` | `{open, user, onClose, onDone(user)}` — temporary password, never echoed back. |
+| `pages/admin/UserStatusDialog.jsx` | `{open, user, onClose, onDone(updatedUser)}` — deactivate/reactivate confirmation with inline lockout errors. |
+
 ---
 
 ## 6. Open Questions / Spec Conflicts  *(append; humans resolve)*
@@ -267,6 +284,9 @@ Parallelism guide (after the listed tickets are DONE):
 - BE-06: committee and ADMIN callers get `403 RBAC_FORBIDDEN` from `GET /tickets`, `GET /tickets/:id` and `GET /tickets/summary` until BE-07. This is deliberate (no cross-scope leak) but means the ADMIN metadata-only list (D-12) is not available yet; BE-07 extends `ticket.access.js` rather than the routes. `POST /tickets` remains complainant-only by route.
 - BE-06: `GET /tickets` filter validation rejects unknown `status`/`priority` CSV values with `400 VALIDATION_ERROR`; sending both `status` and `scope` is allowed and intersected (empty intersection returns an empty page, not a 400). `categoryId`/`committeeId` are optional narrowing filters for complainants.
 - BE-06: `TicketStatusHistory.fromStatus` uses the status enum with a `null` default; Mongoose skips enum validation for null, so system rows (`changedById: null`) remain valid (D-06). `autoCloseExpired` returns `0` and writes nothing until BE-08.
+- FE-09: `/admin/overview`, `/admin/categories` and `/admin/audit-logs` render registry stubs until FE-11/FE-10 deliver the real panels; the shell, routes and left-panel tabs are final.
+- FE-09: `api/admin.api.js` carries `listCommittees` (a catalog endpoint) to respect FE-09's file scope; FE-10 should move it to `api/catalog.api.js` when it adds the category calls.
+- FE-09: row action controls are compact text buttons (matching the Page 6 wireframe), not 44px controls; only primary CTAs use the shared 44px `Button`.
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -286,6 +306,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe01-agent | FE-01 | Auth UI, route guards and profile delivered in isolated worktree; lint + 19 suites / 73 tests + build green; FE-01 DONE. |
 | 2026-12-14 | wave2-coordinator | BE-04, BE-05, FE-01 | Wave 2 merged from worktrees (`ticket/BE-04`, `ticket/BE-05`, `ticket/FE-01`); users/routes merge conflicts resolved keeping both sides; ledger reconciled. Ready queue now BE-06, FE-09. |
 | 2026-12-14 | be06-agent | BE-06 | Tickets module (models, create/list/detail/summary, DTOs, access gate, no-op auto-close hook) delivered; lint + 16 suites / 86 tests green. Ready queue now FE-09, BE-13, FE-02. |
+| 2026-12-14 | fe09-agent | FE-09 | Admin workspace shell + panel registry + users CRUD delivered in isolated worktree; lint + 21 suites / 88 tests + build green. Ready queue now FE-10, BE-13, FE-02. |
 
 ---
 
