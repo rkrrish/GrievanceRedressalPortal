@@ -1,0 +1,96 @@
+/* Committee workflow action controls (FE-07). */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.select,
+.input,
+.textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-card);
+  color: var(--color-input-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-input-size);
+  line-height: var(--text-input-line-height);
+}
+
+.textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.select:focus,
+.input:focus,
+.textarea:focus {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.inlineRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.inlineField {
+  flex: 1 1 180px;
+}
+
+.transitionList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.transitionLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-subtitle-size);
+  font-weight: var(--text-button-weight);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.transitionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.counterRow {
+  display: flex;
+  justify-content: flex-end;
+  color: var(--color-text-muted);
+  font-size: var(--text-subtitle-size);
+}

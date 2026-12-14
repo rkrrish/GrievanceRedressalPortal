@@ -1,4 +1,4 @@
-import axiosClient, { unwrapList } from './axiosClient';
+import axiosClient, { unwrapData, unwrapList } from './axiosClient';
 
 /**
  * Catalog resource wrappers (FE-02/FE-03). The only axios surface lives in
@@ -20,6 +20,12 @@ export async function listCommittees(params = {}) {
   return unwrapList(response).items;
 }
 
-const catalogApi = { categories, listCommittees };
+/** GET /committees/:committeeId/members → CommitteeMember[] (active members, no email). */
+export async function committeeMembers(committeeId) {
+  const response = await axiosClient.get(`/committees/${committeeId}/members`);
+  return unwrapData(response);
+}
+
+const catalogApi = { categories, listCommittees, committeeMembers };
 
 export default catalogApi;

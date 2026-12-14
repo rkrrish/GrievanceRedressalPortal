@@ -61,6 +61,18 @@ export async function feedback(ticketId, payload) {
   return unwrapData(response);
 }
 
+/** POST /tickets/:ticketId/assignments → TicketDetail */
+export async function assign(ticketId, payload) {
+  const response = await axiosClient.post(`/tickets/${ticketId}/assignments`, payload);
+  return unwrapData(response);
+}
+
+/** PATCH /tickets/:ticketId/priority → TicketDetail */
+export async function setPriority(ticketId, payload) {
+  const response = await axiosClient.patch(`/tickets/${ticketId}/priority`, payload);
+  return unwrapData(response);
+}
+
 const ticketsApi = {
   list,
   summary,
@@ -71,6 +83,8 @@ const ticketsApi = {
   postMessage,
   transition,
   feedback,
+  assign,
+  setPriority,
 };
 
 export default ticketsApi;

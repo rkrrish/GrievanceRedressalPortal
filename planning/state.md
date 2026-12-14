@@ -2,7 +2,7 @@
 
 > **Project:** Resolve-with-0 Grievance Redressal Portal (MERN prototype)
 > **Ledger owner:** every agent/developer, every session. Keep this file accurate — it is the only memory shared between chat sessions.
-> **Last updated:** 2026-12-14 · by: fe06-agent (FE-06 complainant resolution actions)
+> **Last updated:** 2026-12-14 · by: fe07-agent (FE-07 committee workflow actions)
 
 ---
 
@@ -35,7 +35,7 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-14`, `FE-07`, `FE-08` (FE-05, FE-06, FE-11 DONE; FE-12 waits on all FE + BE-14).
+**Startable now:** `BE-14`, `FE-08` (FE-05, FE-06, FE-07, FE-11 DONE; FE-12 waits on all FE + BE-14).
 
 Parallelism guide (after the listed tickets are DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
@@ -71,7 +71,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-04 | Grievance detail (read view + timeline) | FE-01, BE-08 | DONE | fe04-agent | 2026-12-14 | 2026-12-14 | 65/35 workspace + timeline + slots; 1 new suite / 17 tests, full suite 25/138 + lint + build green |
 | FE-05 | Conversation thread | FE-04, BE-11 | DONE | fe05-agent | 2026-12-14 | 2026-12-14 | Ascending messages + CalloutBox internal notes + role-adaptive composer + Load earlier; 1 new suite / 9 tests, full suite 31/170 + lint + build green |
 | FE-06 | Complainant resolution actions | FE-04, BE-08, BE-10 | DONE | fe06-agent | 2026-12-14 | 2026-12-14 | Confirm & Close, Reopen modal, keyboard-accessible 1–5 star feedback; 1 new suite / 6 tests, full suite 32/176 + lint + build green |
-| FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | TODO | | | | |
+| FE-07 | Committee workflow actions | FE-04, BE-05, BE-09 | DONE | fe07-agent | 2026-12-14 | 2026-12-14 | Assign, priority, transition buttons + RequestInfo/Resolve modals driven by `actions`; 1 new suite / 4 tests, full suite 33/180 + lint + build green |
 | FE-08 | Attachments UI | FE-02, FE-04, BE-12 | TODO | | | | |
 | FE-09 | Admin workspace shell + users | FE-01, BE-04 | DONE | fe09-agent | 2026-12-14 | 2026-12-14 | Split-panel admin shell + panel registry + users CRUD dialogs; 2 new suites / 15 tests, full suite 21/88 + lint + build green |
 | FE-10 | Admin categories panel | FE-09, BE-05 | DONE | fe10-agent | 2026-12-14 | 2026-12-14 | Active+inactive category table, create/edit dialog, activate/deactivate confirm; 1 new suite / 6 tests, full suite 26/144 + lint + build green |
@@ -248,6 +248,12 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 32 suites / 176 tests green (6 new), Vite build succeeds.
 - Surprises / things the next agent must know: `getApiError(err)` in `axiosClient.js` returns `{code, message, details}` without HTTP `status`, so `409` handlers (`TICKET_REOPEN_POLICY_VIOLATION`, `FEEDBACK_ALREADY_SUBMITTED`) match on `parsed.code`. `<FeedbackForm key={ticket.id} ... />` resets local submitted state if the ticket prop changes.
 
+### FE-07 — Committee workflow actions — DONE 2026-12-14 — fe07-agent
+- What was built: `CommitteeActions`, `AssignControl`, `PriorityControl`, `TransitionButtons`, `RequestInfoDialog`, and `ResolveDialog` under `frontend/src/components/ticket/committee/`, wired into `GrievanceDetailPage`'s `ActionPanelSlot` for `COMMITTEE_ROLES`, plus `assign` / `setPriority` in `api/tickets.api.js` and `committeeMembers` in `api/catalog.api.js`. Strictly driven by `ticket.actions`.
+- Files created/changed: Created `frontend/src/components/ticket/committee/{CommitteeActions.jsx,AssignControl.jsx,PriorityControl.jsx,TransitionButtons.jsx,RequestInfoDialog.jsx,ResolveDialog.jsx,committee.module.css}`, `frontend/src/tests/committeeActions.test.jsx`. Edited `frontend/src/api/{tickets.api.js,catalog.api.js}`, `frontend/src/pages/shared/GrievanceDetailPage.jsx`.
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 33 suites / 180 tests green (4 new), Vite build succeeds.
+- Surprises / things the next agent must know: `AssignControl` only fetches `GET /committees/:committeeId/members` when mounted (i.e. when `actions.canAssign` is true), so `COMMITTEE_STUDENT` never triggers that request. Stale-state/permission errors (`TICKET_INVALID_TRANSITION`, `ASSIGNEE_INVALID`, `RBAC_FORBIDDEN`) display an inline alert and call `reload()`.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -344,8 +350,8 @@ Parallelism guide (after the listed tickets are DONE):
 **Complainant & committee ticket data (FE-02/FE-03)** — all under `frontend/src/`.
 | Surface | Contract |
 |---|---|
-| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}`, `messages(ticketId, params?) → {items: Message[], meta}`, `postMessage(ticketId, payload) → {message: Message, ticketStatus}`, `transition(ticketId, payload) → TicketDetail`, `feedback(ticketId, payload) → {feedback}` (named exports + default object; shared by complainant, committee and detail pages). |
-| `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`); `listCommittees(params?) → Committee[]` — GET `/committees` with `limit: 50` default (shared with FE-10). |
+| `api/tickets.api.js` | `list(params) → {items: TicketListItem[], meta}`, `summary(params?) → Summary`, `create(payload) → TicketDetail`, `get(ticketId) → TicketDetail`, `history(ticketId, params?) → {items: HistoryEntry[], meta}`, `messages(ticketId, params?) → {items: Message[], meta}`, `postMessage(ticketId, payload) → {message: Message, ticketStatus}`, `transition(ticketId, payload) → TicketDetail`, `feedback(ticketId, payload) → {feedback}`, `assign(ticketId, payload) → TicketDetail`, `setPriority(ticketId, payload) → TicketDetail` (named exports + default object; shared by complainant, committee and detail pages). |
+| `api/catalog.api.js` | `categories(params?) → Category[]` — GET `/categories` (active-only for non-admins; server-side paginated, callers pass `limit`); `listCommittees(params?) → Committee[]` — GET `/committees` with `limit: 50` default (shared with FE-10); `committeeMembers(committeeId) → CommitteeMember[]` — GET `/committees/:committeeId/members` (FE-07). |
 | `hooks/usePaginatedQuery.js` | `usePaginatedQuery(queryFn, params?, {enabled?, initialPage?}?) → {items, meta, page, setPage, loading, error, reload}`; resets to page 1 when `params` change and ignores stale responses. |
 | `pages/complainant/ComplainantDashboard.jsx` | Route element for `/dashboard` (complainant roles): 4 KPI cards from `/tickets/summary` + Active/Resolved paginated table. |
 | `pages/complainant/NewGrievancePage.jsx` | Route element for `/tickets/new` (complainant roles): validated submit form; on success navigates to `/tickets/:id` with `state.flash = {variant, message}`. |
@@ -366,6 +372,10 @@ Parallelism guide (after the listed tickets are DONE):
 | `components/ticket/complainant/ComplainantActions.jsx` | `{ticket, reload}` — complainant `Confirm & Close` (confirm modal), `Reopen Grievance` (`ReopenDialog`), and `FeedbackForm` / read-only feedback summary driven by `ticket.actions` (FE-06). |
 | `components/ticket/complainant/ReopenDialog.jsx` | `{open, ticketId, onClose, onReopened, onPolicyViolation?}` — 15–1000 char reason modal with `409 TICKET_REOPEN_POLICY_VIOLATION` handling (FE-06). |
 | `components/ticket/complainant/FeedbackForm.jsx` | `{ticket, onSubmitted?}` — keyboard-accessible 1–5 star radiogroup + optional ≤1000 char comment, read-only post-submit state, `409 FEEDBACK_ALREADY_SUBMITTED` handling (FE-06). |
+| `components/ticket/committee/CommitteeActions.jsx` | `{ticket, reload}` — committee `AssignControl`, `PriorityControl`, `TransitionButtons` driven strictly by `ticket.actions` (FE-07). |
+| `components/ticket/committee/AssignControl.jsx` | `{ticket, onAssigned}` — lazy committee-member select (name + designation, no emails) + optional note (FE-07). |
+| `components/ticket/committee/PriorityControl.jsx` | `{ticket, onUpdated}` — priority select + update button (FE-07). |
+| `components/ticket/committee/TransitionButtons.jsx` | `{ticket, onTransitioned}` — `allowedTransitions` buttons + `RequestInfoDialog` / `ResolveDialog` (FE-07). |
 
 ---
 
@@ -459,6 +469,7 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe11-agent | FE-11 | Admin audit logs + overview panels delivered: 6-column read-only audit table with action/date filters, details JSON callout and authenticated CSV export (server filename + truncation notice); 4-KPI overview with per-status/per-committee tables from `/admin/stats`; both FE-11 stubs replaced in `adminPanels.js`; lint + 30 suites / 161 tests + build green. FE-11 DONE → only BE-14 and FE-05…FE-08 remain before FE-12. |
 | 2026-12-14 | fe05-agent | FE-05 | Conversation thread delivered: `ConversationThread` + `MessageComposer` in `ConversationSlot`, `tickets.api.js` (`messages`, `postMessage`), `CalloutBox` internal notes, `Load earlier` pagination, `409 TICKET_CLOSED` notice, auto-resume `reload()`; lint + 31 suites / 170 tests + build green. FE-05 DONE. |
 | 2026-12-14 | fe06-agent | FE-06 | Complainant resolution actions delivered: `ComplainantActions`, `ReopenDialog`, `FeedbackForm` in `ActionPanelSlot`, `tickets.api.js` (`transition`, `feedback`); lint + 32 suites / 176 tests + build green. FE-06 DONE. |
+| 2026-12-14 | fe07-agent | FE-07 | Committee workflow actions delivered: `CommitteeActions`, `AssignControl`, `PriorityControl`, `TransitionButtons`, `RequestInfoDialog`, `ResolveDialog` in `ActionPanelSlot`, `tickets.api.js` (`assign`, `setPriority`), `catalog.api.js` (`committeeMembers`); lint + 33 suites / 180 tests + build green. FE-07 DONE. |
 
 ---
 
