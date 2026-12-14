@@ -4,10 +4,11 @@
  *
  * Services never touch req/res; errors are thrown as AppError instances.
  */
-const { ROLES } = require('../../constants/roles');
+const { ROLES, COMMITTEE_ROLES } = require('../../constants/roles');
 const { ValidationError } = require('../../shared/AppError');
 const { assertPasswordPolicy, hashPassword } = require('../../shared/password');
 const { User } = require('./user.model');
+const { toCommitteeMember } = require('./user.dto');
 
 function normalizeEmail(email) {
   return String(email || '')
@@ -190,6 +191,28 @@ async function setPassword(id, password, options = {}) {
   return User.findByIdAndUpdate(id, update, { new: true, runValidators: true }).exec();
 }
 
+/**
+ * List the assignable members of one committee (BE-05, ADD D.2/G-04).
+ *
+ * Only active `COMMITTEE_STUDENT` / `COMMITTEE_FACULTY` users whose
+ * `committeeIds` contains the committee are returned, mapped to the
+ * `CommitteeMember` DTO (never email or other personal fields).
+ *
+ * @param {string|import('mongoose').Types.ObjectId} committeeId
+ * @returns {Promise<Array<{id: string, name: string, designation: string, role: string}>>}
+ */
+async function listCommitteeMembers(committeeId) {
+  if (!committeeId) return [];
+
+  const members = await User.find({
+    committeeIds: committeeId,
+    isActive: true,
+    role: { $in: COMMITTEE_ROLES },
+  }).sort({ name: 1, _id: 1 });
+
+  return members.map(toCommitteeMember);
+}
+
 module.exports = {
   normalizeEmail,
   findById,
@@ -200,4 +223,5 @@ module.exports = {
   recordLogin,
   bumpTokenVersion,
   setPassword,
+  listCommitteeMembers,
 };

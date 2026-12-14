@@ -35,6 +35,28 @@ function toAuthUser(user) {
   };
 }
 
+/**
+ * Map a user document to the ADD D.1 `CommitteeMember` DTO (Actor-with-id).
+ *
+ * Used by the committee-members endpoint for the assignment dropdown; email and
+ * every other personal field are deliberately omitted.
+ *
+ * @param {object} user Mongoose document or plain object
+ * @returns {{id: string, name: string, designation: string, role: string}|null}
+ */
+function toCommitteeMember(user) {
+  if (!user) return null;
+  const raw = typeof user.toObject === 'function' ? user.toObject() : user;
+
+  return {
+    id: String(raw._id ?? raw.id),
+    name: raw.name,
+    designation: raw.designation,
+    role: raw.role,
+  };
+}
+
 module.exports = {
   toAuthUser,
+  toCommitteeMember,
 };

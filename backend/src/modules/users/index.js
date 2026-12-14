@@ -14,6 +14,7 @@ const {
   recordLogin,
   bumpTokenVersion,
   setPassword,
+  listCommitteeMembers,
 } = require('./user.service');
 const { toAuthUser } = require('./user.dto');
 const { router } = require('./user.routes');
@@ -28,6 +29,7 @@ module.exports = {
   recordLogin,
   bumpTokenVersion,
   setPassword,
+  listCommitteeMembers,
   toAuthUser,
   router,
 };
