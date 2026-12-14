@@ -15,6 +15,9 @@
   --color-surface-callout: #f4f6f9;
   --color-text-primary: #1e293b;
   --color-text-muted: #64748b;
+  /* FE-12: muted text that sits directly on the canvas background needs 4.5:1
+     (#64748b on #e8edf3 is only 4.04:1). Same hue, WCAG AA at 4.61:1. */
+  --color-text-muted-strong: #5b6b82;
 
   /* ---- Supporting neutrals & semantic accents (derived) ---- */
   --color-footer-bg: #0b1933;

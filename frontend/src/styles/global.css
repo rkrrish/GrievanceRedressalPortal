@@ -101,7 +101,7 @@ button:disabled {
   font-size: var(--text-subtitle-size);
   font-weight: var(--text-subtitle-weight);
   line-height: var(--text-subtitle-line-height);
-  color: var(--color-text-muted);
+  color: var(--color-text-muted-strong);
 }
 
 /* Place this utility on a destructive button that follows a primary action. */

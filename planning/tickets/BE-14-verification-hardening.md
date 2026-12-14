@@ -15,9 +15,9 @@ One automated end-to-end scenario proves the master checklist (`00` §4) against
 5. Write `backend/README.md` (setup, env, scripts, test commands, folder map) and generate `docs/api-examples.http` (one example per endpoint).
 
 ## Acceptance criteria
-- [ ] E2E scenario green from an empty DB.
-- [ ] Route-guard enumeration test passes.
-- [ ] No forbidden identifiers (task 4) in source.
-- [ ] `npm run lint && npm test` green; coverage report generated (target ≥ 80% on `modules/**` services — informational).
-- [ ] README reproducible by a fresh clone (verified by following it literally).
-- [ ] `state.md` Known Issues list updated with anything deferred.
+- [x] E2E scenario green from an empty DB.
+- [x] Route-guard enumeration test passes.
+- [x] No forbidden identifiers (task 4) in source.
+- [x] `npm run lint && npm test` green; coverage report generated (target ≥ 80% on `modules/**` services — informational).
+- [x] README reproducible by a fresh clone (verified by following it literally).
+- [x] `state.md` Known Issues list updated with anything deferred.

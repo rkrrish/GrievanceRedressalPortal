@@ -35,14 +35,15 @@
 ---
 
 ## 2. Ready Queue  *(recompute whenever a ticket becomes DONE)*
-**Startable now:** `BE-14` (Wave 5 complete: FE-05, FE-06, FE-07, FE-08 DONE; FE-12 waits on BE-14).
+**Startable now:** none — all 28 tickets (BE-00…BE-14, FE-00…FE-12) are `DONE`; the prototype is complete.
 
-Parallelism guide (after the listed tickets are DONE):
+Parallelism guide (historical; every listed ticket is now DONE):
 - after **BE-06** → `BE-13` (BE-04 already DONE), `FE-02` ✅ both unblocked
 - after **BE-07** → `FE-03`
 - after **BE-08** → `BE-09`, `BE-10`, `BE-11`, `BE-12`, `FE-04` in parallel
 - after **FE-04** → `FE-05`, `FE-06`, `FE-07`, `FE-08` in parallel (each only edits its own slot component + a one-line slot wiring in `GrievanceDetailPage.jsx` — resolve trivial merge conflicts there by keeping both lines)
 - after **FE-09** → `FE-10` (BE-05 already DONE), `FE-11` (also needs BE-13)
+- after **BE-14** → `FE-12` (all FE tickets already DONE)
 
 ---
 
@@ -63,7 +64,7 @@ Parallelism guide (after the listed tickets are DONE):
 | BE-11 | Messages & internal-note isolation | BE-08 | DONE | be11-agent | 2026-12-14 | 2026-12-14 | Conversations module + immutable TicketMessage; DB-level internal-note filter, role matrix, D-14.5 auto-resume, MESSAGE_POSTED audit; 1 new suite / 8 tests, full suite 22/134 green |
 | BE-12 | Attachments (upload / download) | BE-08 | DONE | be12-agent | 2026-12-14 | 2026-12-14 | Conversations attachments slice: `Attachment` model, multer diskStorage + magic-byte validation, upload/download endpoints, detail `attachments[]`; 1 new suite / 8 tests, full suite 23/142 green |
 | BE-13 | Admin audit-log query/export & stats | BE-04, BE-06 | DONE | be13-agent | 2026-12-14 | 2026-12-14 | Audit list/export (CSV+JSON, D-21) + `/admin/stats`; 2 new suites / 12 tests, full suite 25/154 green |
-| BE-14 | API verification & hardening | BE-00…BE-13 | TODO | | | | |
+| BE-14 | API verification & hardening | BE-00…BE-13 | DONE | be14-agent | 2026-12-14 | 2026-12-14 | E2E checklist, route-guard enumeration, 4-model immutability proof, consistency sweep, no-stack hardening, backend README + docs/api-examples.http; lint + 29 suites / 165 tests green; coverage 90.5% stmts / 93.18% lines (services 85–100% lines) |
 | FE-00 | Frontend scaffolding & design system | — | DONE | deepseek-v4.1-flash | 2026-12-13 | 2026-12-13 | Vite+React shell, 12 primitives, gallery, axios client; 43 tests green |
 | FE-01 | Auth UI, route guards & profile | FE-00, BE-03 | DONE | fe01-agent | 2026-12-14 | 2026-12-14 | Auth session, guards, profile; 19 suites / 73 tests + lint + build green |
 | FE-02 | Complainant dashboard & submit grievance | FE-01, BE-06 | DONE | fe02-agent | 2026-12-14 | 2026-12-14 | Dashboard KPIs + Active/Resolved table + submit form; 2 new suites / 18 tests, full suite 23/106 + lint + build green |
@@ -76,7 +77,7 @@ Parallelism guide (after the listed tickets are DONE):
 | FE-09 | Admin workspace shell + users | FE-01, BE-04 | DONE | fe09-agent | 2026-12-14 | 2026-12-14 | Split-panel admin shell + panel registry + users CRUD dialogs; 2 new suites / 15 tests, full suite 21/88 + lint + build green |
 | FE-10 | Admin categories panel | FE-09, BE-05 | DONE | fe10-agent | 2026-12-14 | 2026-12-14 | Active+inactive category table, create/edit dialog, activate/deactivate confirm; 1 new suite / 6 tests, full suite 26/144 + lint + build green |
 | FE-11 | Admin audit logs & overview panels | FE-09, BE-13 | DONE | fe11-agent | 2026-12-14 | 2026-12-14 | Audit browser (filters, 6-col read-only table, details callout, authenticated CSV export) + 4-KPI overview with per-status/per-committee tables; 4 new suites / 17 tests, full suite 30/161 + lint + build green |
-| FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | TODO | | | | |
+| FE-12 | Final UX audit & acceptance walkthrough | all FE, BE-14 | DONE | fe12-agent | 2026-12-14 | 2026-12-14 | Design-rule suite (nav/KPI/table/button/destructive/subtitle/contrast), Modal focus trap + focus restore, WCAG-AA subtitle token, real Firefox keyboard-only walkthrough (login+forced change, submit grievance, post message), ACCEPTANCE_REPORT.md + finalized frontend README; lint + 36 suites / 192 tests + build green |
 
 *Planning artefacts (this pack) were produced on 2026-12-13: ADD, PLAN, state.md, 28 ticket files + tickets/README.md. FE-00 added the first application code under `frontend/`; BE-00 added the backend scaffold under `backend/`.*
 
@@ -260,6 +261,20 @@ Parallelism guide (after the listed tickets are DONE):
 - Commands to verify: `cd frontend && npm run lint && npm test && npm run build` — lint clean, 34 suites / 184 tests green (4 new), Vite build succeeds.
 - Surprises / things the next agent must know: `AttachmentList` falls back to HTTP status 403/404 messages when a `responseType: 'blob'` request rejects without a parsed JSON `error` envelope. `AttachmentUploader` shows the `"Internal (committee only)"` checkbox only for `COMMITTEE_ROLES` when `actions.canPostInternalNote !== false`.
 
+### BE-14 — API verification & hardening — DONE 2026-12-14 — be14-agent
+- What was built: The prototype-closing verification pack — a full HTTP-only E2E checklist scenario (seed ×2 → admin forced password change → four role users → Academic/Exam ticket → masked COMMITTEE_STUDENT view + resolve denial → assignment, internal note hidden from the student, public reply, resolution → feedback → audit CSV), a route-guard enumeration over the real Express stack (only `/api/health` and `/auth/login` public), an immutability proof for all four append-only models, a comment-stripping consistency sweep (`fullName`, `canSubmitTickets`, legacy committee codes), and hardening so error responses never serialize a stack trace in any environment. Also wrote `backend/README.md` and `docs/api-examples.http` (one example per endpoint).
+- Files/dirs created: `backend/tests/e2e/{checklist,api-hardening,immutability,consistency-sweep}.e2e.test.js`; `backend/README.md`; `docs/api-examples.http`.
+- Files changed: `backend/src/middlewares/error.js` (stack removed from the response; still logged), `backend/package.json` (+`test:coverage` script).
+- Commands to verify: `cd backend && npm run lint && npm test` → lint clean, 29 suites / 165 tests green. `npm run test:coverage` → same suite green, coverage 90.5% statements / 93.18% lines overall; module services 85–100% lines (audit 92.3, auth 95.34, catalog 97.53, conversations 89.52, reporting 100, tickets 91.93, users 93.79). The README quick start was followed literally in a fresh copy: `npm install` → `cp .env.example .env` → `npm run seed:init` twice → server boot → `GET /api/health` 200.
+- Surprises / things the next agent must know: the enumeration test keys routes by reconstructed mount path, so a new router mount must stay a literal path (the parser handles `^\/…\/?(?=\/|$)` only). Route-level role checks are still service-owned on tickets/conversations; the test asserts `authenticate` everywhere and `requireRole` on the declared role-restricted routes + every admin route. `npm install` warns about deprecated `multer@1.x`/`uuid@9` (deferred, see §8).
+
+### FE-12 — Final UX audit & acceptance walkthrough — DONE 2026-12-14 — fe12-agent
+- What was built: the cross-cutting design audit (`designRules.test.jsx`: ≤4 nav links per role, ≤4 KPI cards, ≤6 table columns, 44×140 primary targets, 16px destructive spacing, one subtitle + one h1 per page, focus-ring rule, WCAG-AA token contrast), a real Firefox-headless keyboard-only walkthrough (ADMIN temp login → forced password change → `/admin/overview`; STUDENT temp login → forced change → keyboard-submitted Academic/Exam grievance `GRV-2026-00001` → keyboard-posted message) with no uncaught page errors, a Modal accessibility fix (Tab/Shift+Tab trap, Escape, initial focus, focus restore, scroll lock, `useId` title), a WCAG-AA subtitle token, the finalized `frontend/README.md`, and `docs/ACCEPTANCE_REPORT.md` mapping every `00` §4 checklist line to evidence.
+- Files/dirs created: `frontend/src/tests/{designRules.test.jsx,modalFocusTrap.test.jsx}`; `docs/ACCEPTANCE_REPORT.md`.
+- Files changed: `frontend/src/components/ui/Modal.jsx`; `frontend/src/styles/{tokens.css,global.css}`; `frontend/README.md`.
+- Commands to verify: `cd frontend && npm run lint && npm test && npm run build` → lint clean, 36 suites / 192 tests green, Vite build succeeds. Browser proof ran against a seeded local stack (MongoDB + API on :5000 + Vite on :5173) via geckodriver/Firefox 162.
+- Surprises / things the next agent must know: the browser walkthrough is a manual/scripted acceptance run, not part of `npm test` (see §8 KI). `--color-text-muted-strong` was added because the guide's `#64748B` is only 4.04:1 on the canvas (AA needs 4.5:1); the original token is unchanged for card metadata. Modal now locks body scroll and restores focus to the trigger, so tests that rerender it must expect the focus side effect.
+
 ---
 
 ## 5. Interface Registry  *(public surfaces as actually built — update on every change)*
@@ -280,7 +295,7 @@ Parallelism guide (after the listed tickets are DONE):
 
 **HTTP (`shared/`)** — `asyncHandler(fn)`; `ok(res, data, meta?, status=200)`, `paginated(res, items, {page,limit,total})`, `paginationMeta({page,limit,total})`, `noContent(res)`; `parsePagination(query)` → `{page,limit,skip}` (throws `400 VALIDATION_ERROR`); `logger.{debug,info,warn,error}(message, meta?)`.
 
-**Middleware (`middlewares/`)** — `requestId` (sets `req.id`, `res.locals.requestId`, `X-Request-Id`); `validate({body?,query?,params?})` → `400 VALIDATION_ERROR` with `details:[{field,message}]`; `notFound` → `404 ROUTE_NOT_FOUND`; `error` maps AppError/Zod/Multer/Mongoose/Cast/11000/unknown and always includes `requestId`; `rateLimit.buildLimiter({windowMs,max})` plus `globalLimiter` (429 `RATE_LIMIT_EXCEEDED`); `auth.authenticate` (D-16 order, attaches fresh `req.user`, gate-exempts `/auth/me|change-password|logout`) and `rbac.requireRole(...roles)` (403 `RBAC_FORBIDDEN`).
+**Middleware (`middlewares/`)** — `requestId` (sets `req.id`, `res.locals.requestId`, `X-Request-Id`); `validate({body?,query?,params?})` → `400 VALIDATION_ERROR` with `details:[{field,message}]`; `notFound` → `404 ROUTE_NOT_FOUND`; `error` maps AppError/Zod/Multer/Mongoose/Cast/11000/unknown, always includes `requestId` and never a stack trace (BE-14); `rateLimit.buildLimiter({windowMs,max})` plus `globalLimiter` (429 `RATE_LIMIT_EXCEEDED`); `auth.authenticate` (D-16 order, attaches fresh `req.user`, gate-exempts `/auth/me|change-password|logout`) and `rbac.requireRole(...roles)` (403 `RBAC_FORBIDDEN`).
 
 **Config / constants** — `config/env.js` exports the validated frozen env incl. `CORS_ORIGINS`; `config/db.js` exports `connectDb(uri?, options?)`, `disconnectDb()`, `connectionState()`; constants `ROLES/ROLE_VALUES/COMMITTEE_ROLES/COMPLAINANT_ROLES`, `TICKET_STATUSES/TICKET_STATUS_VALUES/TICKET_TRANSITIONS (empty placeholder)/TICKET_PRIORITIES`, `ERROR_CODES/getErrorDefinition`, `AUDIT_ACTIONS/AUDIT_ACTION_VALUES`.
 
@@ -295,7 +310,7 @@ Parallelism guide (after the listed tickets are DONE):
 ### Frontend shared surfaces
 *Added by FE-00 — all under `frontend/src/`. Props in `{…}`; `?` = optional.*
 
-**Design tokens (`styles/tokens.css`)** — every colour/type size/measurement is a CSS variable. Hex values exist **only** in this file (guarded by `tests/designTokens.test.js`). `global.css` provides reset, serif headings / sans body, dotted canvas and `.destructive-spacing`.
+**Design tokens (`styles/tokens.css`)** — every colour/type size/measurement is a CSS variable. Hex values exist **only** in this file (guarded by `tests/designTokens.test.js`). `global.css` provides reset, serif headings / sans body, dotted canvas and `.destructive-spacing`. FE-12 adds `--color-text-muted-strong` (#5b6b82, 4.61:1 on the canvas) for `.page-subtitle`; `--color-text-muted` (#64748b) stays for metadata on white cards.
 
 **UI primitives (`components/ui/`, props-only, no API calls)**
 | Primitive | Props |
@@ -311,7 +326,7 @@ Parallelism guide (after the listed tickets are DONE):
 | `KpiCardRow` | `{items?: [{key,label,value,tone?}], children?, className?}`; dev warning when >4 |
 | `DataTable` | `{columns: [{key,header,render?,className?}], rows, rowKey?, emptyMessage?, caption?, className?}`; dev warning when >6 columns |
 | `InlineAlert` | `{variant?: 'info'\|'success'\|'error', title?, children, className?}` |
-| `Modal` | `{open, title, onClose?, children, footer?}` |
+| `Modal` | `{open, title, onClose?, children, footer?}`; focus moves into the dialog on open, Tab/Shift+Tab are trapped, Escape closes, focus returns to the trigger and background scroll is locked (FE-12). |
 | `Spinner` | `{label?, size?, className?}` |
 
 **Layout (`components/layout/`)**
@@ -397,16 +412,22 @@ Parallelism guide (after the listed tickets are DONE):
 | 4 | 2026-12-14 | be05-agent (BE-05) | D-25 says every list endpoint is paginated (`page/limit` + `meta`), but ADD D.2 defines `GET /committees/:committeeId/members` as `CommitteeMember[]` for the assignment dropdown. | `/committees` and `/categories` return the paginated envelope; the members endpoint returns the complete array (no `page/limit`) so the dropdown can never silently miss members beyond page 1. | No |
 | 5 | 2026-12-14 | fe01-agent (FE-01) | Design Reference Guide §4.1.1 assigns `--color-royal-accent` (#2557D6) to "primary CTA buttons", but the Page 1 login wireframe (§4.4) draws the Sign In button in navy `#163269`. | Followed the page-specific wireframe: the login submit is full-width navy (via a CSS-module override on the shared Button). All other primary CTAs stay royal. | No (cosmetic) |
 | 6 | 2026-12-14 | fe04-agent (FE-04) | D-19 prose says complainants see their own `complainant` minimal block, but D.1 defines the complainant caller's `TicketListItem`/`TicketDetail` as **omitting** `complainant` (and BE-06/BE-07 return none). | The details card renders the Complainant row only when the DTO provides it; it never fabricates one for complainants. | No |
+| 7 | 2026-12-14 | be14-agent (BE-14) | Spec `03` §3.6 says a 500 hides stack traces "in production", implying they may appear elsewhere; BE-14 task 2 requires that error responses leak no stack. | Never serialize a stack trace (or raw error text) in any environment; keep logging the stack server-side via `logger.error`. | No (non-blocking) |
+| 8 | 2026-12-14 | fe12-agent (FE-12) | Design Reference Guide §4.1.1 fixes muted/subtitle text at `#64748B`, which is only 4.04:1 on the canvas `#E8EDF3`; WCAG AA normal text needs 4.5:1. | Kept `--color-text-muted` for metadata on white cards and added `--color-text-muted-strong` (`#5B6B82`, 4.61:1) for `.page-subtitle` on the canvas. | No (non-blocking) |
 
 ---
 
 ## 7. Deviations from ADD / specs  *(must be justified, with the human approval reference)*
-*(none)*
+- **BE-14 (2026-12-14, be14-agent):** error responses no longer include `stack` outside production (spec `03` §3.6 implies they might). BE-14 task 2 explicitly requires no stack leakage; the stack is still logged server-side by `middlewares/error.js`. See §6 row 7. No ADD contract is affected (ADD never defines a `stack` field).
+- **BE-14 (2026-12-14, be14-agent):** `backend/package.json` gains a `test:coverage` script (`jest --runInBand --coverage`) so the BE-14 coverage-report acceptance criterion is reproducible; no runtime dependency or behaviour changes.
+- **FE-12 (2026-12-14, fe12-agent):** `.page-subtitle` uses the new `--color-text-muted-strong` (`#5B6B82`) instead of the guide's `#64748B`, because the latter is 4.04:1 on the canvas and fails WCAG AA. The guide's original token remains for card metadata. See §6 row 8.
 
 ---
 
 ## 8. Known Issues & Handoff Notes
 ### Known issues
+- BE-14: coverage is informational. Overall 90.5% statements / 93.18% lines (branch 70.58%); every module service is above the 80% line target (85–100%), so no follow-up is required, but branch gaps remain in error/edge paths.
+- BE-14: dependency advisories deferred. `npm install` warns that `multer@1.x` (mandated by ADD D-02) and `uuid@9` are deprecated. Upgrading majors would change the upload middleware contract and is out of BE-14's scope; revisit before production.
 - FE-00: Vitest prints React Router v6 `v7_startTransition` / `v7_relativeSplatPath` future-flag warnings to stderr. Harmless; suites pass. Opt in only when upgrading to router v7.
 - BE-00: when `mongodb-memory-server` falls back to a system `mongod` whose version differs from its default (e.g. 8.0.40 vs 7.0.24) it prints a non-fatal “Possible version conflict / Using SystemBinary” warning. Tests pass; set `MONGOMS_SYSTEM_BINARY`/`MONGOMS_VERSION` to silence it.
 - BE-01/BE-06/BE-09: `AuditLog`, `TicketStatusHistory` and (since BE-09) `TicketAssignment` use `enforceImmutability`. BE-11 must attach the same plugin to `TicketMessage` when that schema is created (D-08). Audit HTTP routes are intentionally absent until BE-13. **Resolved by BE-11**: `TicketMessage` now uses the plugin too.
@@ -443,6 +464,7 @@ Parallelism guide (after the listed tickets are DONE):
 - FE-11: the audit date filters are IST calendar days converted to UTC ISO bounds (`from` = 00:00 IST, `to` = 23:59:59.999 IST) so the End Date includes the whole day; the backend compares `createdAt` with `$gte`/`$lte`.
 - FE-11: `X-Export-Truncated` and `Content-Disposition` are custom headers. They are readable in dev because the Vite proxy makes the API same-origin; a cross-origin deployment would need `exposedHeaders` in the backend CORS config (`backend/src/app.js`, outside FE-11's file scope). `admin.api.exportAuditLogs` reads headers defensively (plain objects and `AxiosHeaders`) and falls back to `audit-logs-export.<format>`.
 - FE-11: the Details expansion renders one selected entry in a `CalloutBox` below the table because the shared `DataTable` has no expandable-row contract; `adminWorkspace.test.jsx` and `appRoutes.test.jsx` now mock `api/admin.api` (they render the real overview/audit panels).
+- FE-12: the Firefox/geckodriver keyboard-only walkthrough (login + forced password change, submit grievance, post message) is a scripted acceptance run, not part of `npm test`; the remaining master-checklist lines are evidenced by the BE-14 HTTP E2E and RTL suites. See `docs/ACCEPTANCE_REPORT.md` (KI-1).
 ### Handoff notes (for IN_PROGRESS tickets)
 *(none)*
 
@@ -480,6 +502,8 @@ Parallelism guide (after the listed tickets are DONE):
 | 2026-12-14 | fe06-agent | FE-06 | Complainant resolution actions delivered: `ComplainantActions`, `ReopenDialog`, `FeedbackForm` in `ActionPanelSlot`, `tickets.api.js` (`transition`, `feedback`); lint + 32 suites / 176 tests + build green. FE-06 DONE. |
 | 2026-12-14 | fe07-agent | FE-07 | Committee workflow actions delivered: `CommitteeActions`, `AssignControl`, `PriorityControl`, `TransitionButtons`, `RequestInfoDialog`, `ResolveDialog` in `ActionPanelSlot`, `tickets.api.js` (`assign`, `setPriority`), `catalog.api.js` (`committeeMembers`); lint + 33 suites / 180 tests + build green. FE-07 DONE. |
 | 2026-12-14 | fe08-agent | FE-08 | Attachments UI delivered: `FileDropField`, `AttachmentList`, `AttachmentUploader` in `AttachmentsSlot`, `NewGrievancePage` two-step create + partial-failure flash, `tickets.api.js` (`uploadAttachments`, `downloadAttachment`); lint + 34 suites / 184 tests + build green. FE-08 DONE — Wave 5 complete. |
+| 2026-12-14 | be14-agent | BE-14 | API verification & hardening delivered: E2E master checklist, route-guard enumeration, 4-model immutability proof, consistency sweep, no-stack error hardening, `backend/README.md` + `docs/api-examples.http`; lint + 29 suites / 165 tests green, coverage 90.5% statements / 93.18% lines (services ≥ 85% lines). BE-14 DONE → FE-12 unblocked. |
+| 2026-12-14 | fe12-agent | FE-12 | Final UX audit delivered: design-rule suite, Modal focus trap/restore + scroll lock, WCAG-AA subtitle token, real Firefox keyboard-only walkthrough (admin forced change; student submit + message, no uncaught errors), `frontend/README.md` finalized, `docs/ACCEPTANCE_REPORT.md`. Lint + 36 suites / 192 tests + build green. FE-12 DONE → all 28 tickets complete. |
 
 ---
 

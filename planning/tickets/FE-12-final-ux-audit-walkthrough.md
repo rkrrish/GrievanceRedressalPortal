@@ -15,7 +15,7 @@ The prototype is verified against the sign-off checklist in a real browser run (
 5. `frontend/README.md` finalized (run, env, build, folder map).
 
 ## Acceptance criteria
-- [ ] All design-rule tests pass; lint/test/build green.
-- [ ] `docs/ACCEPTANCE_REPORT.md` shows every checklist line ✔ (or has a linked Known Issue).
-- [ ] Keyboard-only flow works for login, submit grievance, post message.
-- [ ] No console errors/warnings during the walkthrough.
+- [x] All design-rule tests pass; lint/test/build green.
+- [x] `docs/ACCEPTANCE_REPORT.md` shows every checklist line ✔ (or has a linked Known Issue).
+- [x] Keyboard-only flow works for login, submit grievance, post message.
+- [x] No console errors/warnings during the walkthrough.
